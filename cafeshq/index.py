@@ -2,6 +2,7 @@
 
 import logging
 import os
+import random
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 import click
@@ -11,7 +12,7 @@ from sqlalchemy.exc import DBAPIError, SQLAlchemyError
 
 from cafeshq import app, db, get_configured_db_name, login
 from cafeshq import admin as _admin_registration
-from cafeshq import dao
+from cafeshq import dao, email_service
 from cafeshq.decorators import anonymous_user, get_default_redirect_for_user, is_safe_next_url, role_required
 from cafeshq.models import VaiTro
 
@@ -147,16 +148,113 @@ def contact():
     return render_template("contact.html")
 
 
-@app.route("/change-pass")
+@app.route("/change-pass", methods=["GET", "POST"])
+@app.route("/change-password", methods=["GET", "POST"])
 @login_required
 def change_pass():
-    return render_template("change_pass.html")
+    err_msg = None
+    success_msg = None
+    if request.method == "POST":
+        current_password = request.form.get("current_password") or ""
+        new_password = request.form.get("new_password") or ""
+        confirm_password = request.form.get("confirm_password") or ""
+        if not current_user.check_password(current_password):
+            err_msg = "Mật khẩu hiện tại không đúng!"
+        elif len(new_password) < 8:
+            err_msg = "Mật khẩu mới phải có ít nhất 8 ký tự!"
+        elif current_user.check_password(new_password):
+            err_msg = "Mật khẩu mới trùng với mật khẩu hiện tại!"
+        elif new_password != confirm_password:
+            err_msg = "Xác nhận mật khẩu mới không chính xác!"
+        else:
+            try:
+                dao.update_user_password(current_user.maND, new_password)
+                success_msg = "Cập nhật mật khẩu thành công!"
+            except SQLAlchemyError:
+                db.session.rollback()
+                err_msg = "Đã có lỗi xảy ra! Vui lòng thực hiện lại sau."
+    return render_template(
+        "change_pass.html",
+        err_msg=err_msg,
+        success_msg=success_msg,
+        back_url=get_default_redirect_for_user(current_user),
+    )
 
 
-@app.route("/forgot-pass")
+@app.route("/forgot-pass", methods=["GET", "POST"])
 @anonymous_user
 def forgot_pass():
-    return render_template("forgot-pass.html")
+    if request.args.get("reset") == "1":
+        session.pop("forgot_otp", None)
+        session.pop("forgot_email", None)
+        session.pop("forgot_step", None)
+        return redirect(url_for("forgot_pass"))
+
+    err_msg = None
+    success_msg = None
+    step = session.get("forgot_step", 1)
+
+    if request.method == "POST":
+        if step == 1:
+            email = (request.form.get("email") or "").strip()[:150]
+            user = dao.get_user_by_email(email)
+            if user:
+                otp = str(random.randint(100000, 999999))
+                try:
+                    sent = email_service.send_otp_email(user.email, otp)
+                    session["forgot_otp"] = otp
+                    session["forgot_email"] = user.email
+                    session["forgot_step"] = 2
+                    success_msg = (
+                        "Mã xác thực đã được gửi đến email của bạn."
+                        if sent
+                        else "Chưa cấu hình SMTP trong .env — mã OTP đã được in ra Terminal để test."
+                    )
+                except Exception:
+                    logger.exception("Lỗi khi gửi email OTP")
+                    err_msg = "Không thể gửi email xác thực. Vui lòng kiểm tra cấu hình SMTP!"
+            else:
+                err_msg = "Email không tồn tại!"
+        elif step == 2:
+            otp_input = (request.form.get("otp") or "").strip()
+            if session.get("forgot_otp") and otp_input == session.get("forgot_otp"):
+                session["forgot_step"] = 3
+                success_msg = "Xác thực OTP thành công! Vui lòng đặt mật khẩu mới."
+            else:
+                err_msg = "Nhập sai OTP!"
+        elif step == 3:
+            new_password = request.form.get("password") or ""
+            confirm = request.form.get("confirm_pass") or request.form.get("confirm") or ""
+            if len(new_password) < 8:
+                err_msg = "Mật khẩu mới phải có ít nhất 8 ký tự!"
+            elif new_password != confirm:
+                err_msg = "Mật khẩu xác nhận không trùng khớp!"
+            else:
+                user = dao.get_user_by_email(session.get("forgot_email"))
+                if user:
+                    try:
+                        dao.update_user_password(user.maND, new_password)
+                        session.pop("forgot_otp", None)
+                        session.pop("forgot_email", None)
+                        session.pop("forgot_step", None)
+                        flash("Đổi mật khẩu thành công! Vui lòng đăng nhập.", "success")
+                        return redirect(url_for("signin"))
+                    except SQLAlchemyError:
+                        db.session.rollback()
+                        err_msg = "Đã có lỗi xảy ra! Vui lòng thực hiện lại sau."
+                else:
+                    session.pop("forgot_otp", None)
+                    session.pop("forgot_email", None)
+                    session.pop("forgot_step", None)
+                    err_msg = "Người dùng không tồn tại!"
+
+    return render_template(
+        "forgot-pass.html",
+        step=session.get("forgot_step", 1),
+        email=session.get("forgot_email", ""),
+        err_msg=err_msg,
+        success_msg=success_msg,
+    )
 
 
 @app.route("/pos")

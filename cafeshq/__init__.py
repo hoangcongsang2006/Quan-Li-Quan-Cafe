@@ -39,6 +39,9 @@ if not secret_key:
 
 is_testing = os.getenv("APP_ENV", "").strip().lower() == "testing"
 cookie_secure = os.getenv("COOKIE_SECURE", "false").strip().lower() == "true"
+mail_port = int(os.getenv("SMTP_PORT", "587").strip() or "587")
+mail_use_ssl = os.getenv("SMTP_USE_SSL", "").strip().lower() == "true" or mail_port == 465
+mail_use_tls = (not mail_use_ssl) and os.getenv("SMTP_USE_TLS", "true").strip().lower() == "true"
 
 app = Flask(__name__, template_folder=str(BASE_DIR / "templates"), static_folder=str(BASE_DIR / "static"))
 app.config.update(
@@ -54,11 +57,12 @@ app.config.update(
     REMEMBER_COOKIE_SAMESITE="Lax",
     TESTING=is_testing,
     MAIL_SERVER=os.getenv("SMTP_HOST", "").strip(),
-    MAIL_PORT=int(os.getenv("SMTP_PORT", "587").strip() or "587"),
-    MAIL_USE_TLS=os.getenv("SMTP_USE_TLS", "true").strip().lower() == "true",
+    MAIL_PORT=mail_port,
+    MAIL_USE_TLS=mail_use_tls,
+    MAIL_USE_SSL=mail_use_ssl,
     MAIL_USERNAME=os.getenv("SMTP_USER", "").strip(),
     MAIL_PASSWORD=os.getenv("SMTP_PASSWORD", ""),
-    MAIL_DEFAULT_SENDER=os.getenv("SMTP_FROM", "").strip() or os.getenv("SMTP_USER", "").strip(),
+    MAIL_DEFAULT_SENDER=os.getenv("SMTP_FROM", "").strip() or os.getenv("SMTP_USER", "").strip() or "noreply@cafeshq.local",
 )
 
 db = SQLAlchemy(app)

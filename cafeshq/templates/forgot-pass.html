@@ -1,8 +1,89 @@
 {% extends 'layout/base.html' %}
-{% block title %}Quên mật khẩu - CAFE SHQ{% endblock %}
+{% block title %}Lấy lại mật khẩu - CAFE SHQ{% endblock %}
+{% block body_class %}bg-cream{% endblock %}
 {% block content %}
-<div class="container py-5">
-  <h1 class="h3 brand-heading mb-4">Quên mật khẩu</h1>
-  <div class="todo-box">TODO: Chức năng khôi phục mật khẩu đang được xây dựng.</div>
+<div class="container">
+  <div class="auth-wrapper">
+    <div class="cafe-card">
+      <div class="text-center mb-4">
+        <i class="bi bi-shield-lock auth-icon"></i>
+        <h1 class="h4 brand-heading mt-2 mb-1">Lấy lại mật khẩu</h1>
+        <p class="text-cafe-muted small mb-0">
+          {% if step == 1 %}
+            Vui lòng nhập địa chỉ email đã đăng ký để nhận mã xác thực
+          {% elif step == 2 %}
+            Nhập mã OTP 6 chữ số đã gửi tới <strong>{{ email }}</strong>
+          {% else %}
+            Thiết lập mật khẩu mới cho tài khoản <strong>{{ email }}</strong>
+          {% endif %}
+        </p>
+      </div>
+
+      {% if err_msg %}
+        <div class="alert alert-danger py-2" role="alert">{{ err_msg }}</div>
+      {% endif %}
+      {% if success_msg %}
+        <div class="alert alert-success py-2" role="alert">{{ success_msg }}</div>
+      {% endif %}
+
+      <form method="post" action="{{ url_for('forgot_pass') }}">
+        {% if step == 1 %}
+          <div class="mb-3">
+            <label for="email" class="form-label">Địa chỉ Email</label>
+            <div class="input-group">
+              <input type="email" class="form-control" id="email" name="email" placeholder="user@example.com" maxlength="150" autocomplete="email" required autofocus>
+              <button type="submit" class="btn btn-cafe px-3">Gửi mã</button>
+            </div>
+          </div>
+        {% elif step == 2 %}
+          <div class="mb-3">
+            <label for="otp" class="form-label">Mã xác thực (OTP)</label>
+            <input type="text" class="form-control text-center fw-bold" id="otp" name="otp" placeholder="Nhập mã 6 chữ số" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required autofocus>
+          </div>
+          <button type="submit" class="btn btn-cafe w-100 py-2">Lấy lại mật khẩu</button>
+          <div class="text-center mt-3">
+            <a href="{{ url_for('forgot_pass', reset=1) }}" class="small">Nhập lại email khác</a>
+          </div>
+        {% elif step == 3 %}
+          <div class="mb-3">
+            <label for="pass1" class="form-label">Mật khẩu mới</label>
+            <div class="input-group">
+              <input type="password" class="form-control" id="pass1" name="password" placeholder="Tối thiểu 8 ký tự" minlength="8" autocomplete="new-password" required autofocus>
+              <button class="btn btn-outline-cafe" type="button" onclick="togglePass('pass1', this)" aria-label="Hiện hoặc ẩn mật khẩu">
+                <i class="bi bi-eye-slash"></i>
+              </button>
+            </div>
+          </div>
+          <div class="mb-4">
+            <label for="pass2" class="form-label">Xác nhận mật khẩu</label>
+            <div class="input-group">
+              <input type="password" class="form-control" id="pass2" name="confirm_pass" placeholder="Nhập lại mật khẩu mới" minlength="8" autocomplete="new-password" required>
+              <button class="btn btn-outline-cafe" type="button" onclick="togglePass('pass2', this)" aria-label="Hiện hoặc ẩn mật khẩu">
+                <i class="bi bi-eye-slash"></i>
+              </button>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-cafe w-100 py-2">Đổi mật khẩu</button>
+        {% endif %}
+      </form>
+
+      <p class="text-center small mt-4 mb-0">
+        Nhớ mật khẩu? <a href="{{ url_for('signin') }}">Quay lại đăng nhập</a>
+      </p>
+    </div>
+  </div>
 </div>
+{% endblock %}
+{% block extra_js %}
+<script>
+function togglePass(inputId, btn) {
+  var input = document.getElementById(inputId);
+  var icon = btn.querySelector("i");
+  if (!input || !icon) return;
+  var show = input.type === "password";
+  input.type = show ? "text" : "password";
+  icon.classList.toggle("bi-eye-slash", !show);
+  icon.classList.toggle("bi-eye", show);
+}
+</script>
 {% endblock %}

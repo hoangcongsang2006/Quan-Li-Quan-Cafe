@@ -1,54 +1,45 @@
-"""Khung dịch vụ gửi email qua SMTP cho hệ thống CAFE ZQ.
-
-TODO (Giai đoạn tiếp theo):
-- Tích hợp gửi mã khôi phục mật khẩu cho chức năng Quên mật khẩu (forgot-pass).
-- Tích hợp gửi email xác nhận đơn hàng online cho khách hàng có đăng ký email.
-"""
-
-from __future__ import annotations
+"""Dịch vụ gửi email (mã OTP khôi phục mật khẩu & thông báo) qua Flask-Mail cho CAFE SHQ."""
 
 import logging
-import os
-import smtplib
-from email.message import EmailMessage
+
+from flask_mail import Message
+
+from cafeshq import app, mail
 
 logger = logging.getLogger(__name__)
 
 
-def send_mail(to: str, subject: str, body: str) -> bool:
-    """Gửi email văn bản thuần qua cấu hình SMTP trong .env.
-
-    Nếu chưa cấu hình SMTP_HOST thì chỉ ghi log thông tin để phục vụ môi trường phát triển.
-    """
-    smtp_host = os.getenv("SMTP_HOST", "").strip()
-    smtp_port_raw = os.getenv("SMTP_PORT", "587").strip() or "587"
-    smtp_user = os.getenv("SMTP_USER", "").strip()
-    smtp_password = os.getenv("SMTP_PASSWORD", "")
-    smtp_from = os.getenv("SMTP_FROM", smtp_user or "noreply@cafezq.local").strip()
-
-    if not smtp_host:
-        logger.info(
-            "[EMAIL-DEV-LOG] Chưa cấu hình SMTP_HOST. Bỏ qua gửi thật tới=%s | Tiêu đề=%s | Nội dung=%s",
-            to,
-            subject,
-            body,
-        )
+def send_mail(to, subject, body, html=None):
+    if not app.config.get("MAIL_SERVER"):
+        logger.info("[EMAIL-DEV-LOG] Chưa cấu hình SMTP_HOST | To=%s | Subject=%s | Body=%s", to, subject, body)
+        print(f"[EMAIL-DEV-LOG] To={to} | Subject={subject} | {body}", flush=True)
         return False
 
-    msg = EmailMessage()
-    msg["Subject"] = subject
-    msg["From"] = smtp_from
-    msg["To"] = to
-    msg.set_content(body)
-
-    port = int(smtp_port_raw)
-    with smtplib.SMTP(smtp_host, port, timeout=10) as server:
-        server.ehlo()
-        server.starttls()
-        server.ehlo()
-        if smtp_user:
-            server.login(smtp_user, smtp_password)
-        server.send_message(msg)
-
+    sender = app.config.get("MAIL_DEFAULT_SENDER") or app.config.get("MAIL_USERNAME")
+    msg = Message(subject=subject, sender=sender, recipients=[to], body=body)
+    if html:
+        msg.html = html
+    mail.send(msg)
     logger.info("Đã gửi email tới %s với tiêu đề %r", to, subject)
     return True
+
+
+def send_otp_email(to_email, otp):
+    subject = "[CAFE SHQ] Mã OTP khôi phục mật khẩu"
+    body = f"Mã xác thực (OTP) lấy lại mật khẩu của bạn là: {otp}"
+    html = f"""
+    <div style="font-family: Arial, sans-serif; max-width: 520px; margin: auto; border: 1px solid #ebd9c6; border-radius: 10px; overflow: hidden;">
+      <div style="background-color: #7B3A10; padding: 18px; text-align: center; color: #ffffff;">
+        <h2 style="margin: 0; letter-spacing: 2px;">CAFE SHQ</h2>
+      </div>
+      <div style="padding: 24px; background-color: #ffffff; color: #4A2511;">
+        <p>Xin chào,</p>
+        <p>Bạn vừa yêu cầu lấy lại mật khẩu tại <strong>CAFE SHQ</strong>. Mã xác thực (OTP) của bạn là:</p>
+        <div style="text-align: center; margin: 20px 0;">
+          <span style="display: inline-block; padding: 12px 28px; font-size: 26px; font-weight: bold; letter-spacing: 6px; background: #FFF3E6; color: #7B3A10; border: 1px dashed #7B3A10; border-radius: 8px;">{otp}</span>
+        </div>
+        <p style="font-size: 13px; color: #777;">Nếu bạn không thực hiện yêu cầu này, vui lòng bỏ qua email này.</p>
+      </div>
+    </div>
+    """
+    return send_mail(to_email, subject, body, html=html)

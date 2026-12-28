@@ -393,6 +393,26 @@ def authenticate_user(ten_dang_nhap, mat_khau):
     return user
 
 
+def get_user_by_email(email):
+    cleaned = (email or "").strip()
+    if not cleaned:
+        return None
+    user = db.session.scalar(select(NguoiDung).where(func.lower(NguoiDung.email) == cleaned.lower()))
+    return user if user and user.is_active else None
+
+
+def update_user_password(ma_nd, new_password):
+    raw_pw = new_password or ""
+    if len(raw_pw) < 8:
+        raise ValueError("Mật khẩu phải có ít nhất 8 ký tự.")
+    user = db.session.get(NguoiDung, int(ma_nd))
+    if user is None:
+        raise LookupError("Người dùng không tồn tại.")
+    user.set_password(raw_pw)
+    db.session.commit()
+    return user
+
+
 def register_customer(ten_dang_nhap, mat_khau, xac_nhan_mat_khau, email=None, so_dien_thoai=None):
     username = (ten_dang_nhap or "").strip()
     cleaned_email = (email or "").strip() or None
