@@ -13,8 +13,8 @@ from sqlalchemy import create_engine, func, select, text, update
 from sqlalchemy.exc import IntegrityError
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from cafezq import BASE_DIR, app, build_mysql_uri, csrf, db, get_configured_db_name, login
-from cafezq.models import (
+from cafeshq import BASE_DIR, app, build_mysql_uri, csrf, db, get_configured_db_name, login
+from cafeshq.models import (
     Admin,
     ChiTietHoaDon,
     ChiTietPhieuNhap,

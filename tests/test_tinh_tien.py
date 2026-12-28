@@ -4,8 +4,8 @@ from decimal import Decimal
 
 import pytest
 
-from cafezq import dao
-from cafezq.models import ChiTietHoaDon, HoaDon
+from cafeshq import dao
+from cafeshq.models import ChiTietHoaDon, HoaDon
 
 
 def test_vi_du_figma_168000():

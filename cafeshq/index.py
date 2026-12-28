@@ -1,7 +1,7 @@
 """Điểm vào duy nhất của ứng dụng CAFE SHQ: route, user_loader, context processor, error handler, CLI.
 
-Chạy: `python -m cafezq.index` (từ thư mục gốc repo).
-CLI:  `flask --app cafezq.index init-db [--drop] [--yes]` và `flask --app cafezq.index seed`.
+Chạy: `python -m cafeshq.index` (từ thư mục gốc repo).
+CLI:  `flask --app cafeshq.index init-db [--drop] [--yes]` và `flask --app cafeshq.index seed`.
 """
 
 from __future__ import annotations
@@ -17,11 +17,11 @@ from flask_login import current_user, login_required, login_user, logout_user
 from flask_wtf.csrf import CSRFError
 from sqlalchemy.exc import DBAPIError, SQLAlchemyError
 
-from cafezq import app, csrf, db, get_configured_db_name, login
-from cafezq import admin as _admin_registration
-from cafezq import dao
-from cafezq.decorators import anonymous_user, get_default_redirect_for_user, is_safe_next_url, role_required
-from cafezq.models import VaiTro
+from cafeshq import app, csrf, db, get_configured_db_name, login
+from cafeshq import admin as _admin_registration
+from cafeshq import dao
+from cafeshq.decorators import anonymous_user, get_default_redirect_for_user, is_safe_next_url, role_required
+from cafeshq.models import VaiTro
 
 logger = logging.getLogger(__name__)
 

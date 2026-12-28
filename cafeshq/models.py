@@ -8,7 +8,7 @@ from decimal import Decimal
 from flask_login import UserMixin
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from cafezq import app, csrf, db, login
+from cafeshq import app, csrf, db, login
 
 
 class VaiTro:
@@ -225,20 +225,20 @@ class HoaDon(db.Model):
 
     def tinh_tong_tien_truoc_phi(self) -> Decimal:
         """Tính tổng tiền hàng trước phí phục vụ từ các dòng chi tiết hóa đơn."""
-        from cafezq import dao
+        from cafeshq import dao
 
         return dao.tinh_tong_tien_truoc_phi(self.chi_tiets)
 
     def tinh_phi_phuc_vu(self) -> Decimal:
         """Tính tiền phí phục vụ (làm tròn 1 VNĐ ROUND_HALF_UP)."""
-        from cafezq import dao
+        from cafeshq import dao
 
         tong_truoc_phi = self.tinh_tong_tien_truoc_phi()
         return dao.tinh_phi_phuc_vu(tong_truoc_phi, self.phiPhucVu)
 
     def tinh_tong_thanh_toan(self) -> Decimal:
         """Tính tổng số tiền khách phải thanh toán (tạm tính + phí phục vụ)."""
-        from cafezq import dao
+        from cafeshq import dao
 
         return dao.tinh_tong_thanh_toan(self.chi_tiets, self.phiPhucVu)
 
@@ -270,7 +270,7 @@ class ChiTietHoaDon(db.Model):
     @property
     def thanh_tien(self) -> Decimal:
         """Thành tiền của dòng chi tiết."""
-        from cafezq import dao
+        from cafeshq import dao
 
         return dao.tinh_thanh_tien_dong(self.donGia, self.soLuong)
 

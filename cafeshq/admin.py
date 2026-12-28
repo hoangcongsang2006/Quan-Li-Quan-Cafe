@@ -22,10 +22,10 @@ from flask_wtf.csrf import validate_csrf
 from sqlalchemy.exc import SQLAlchemyError
 from wtforms.validators import ValidationError
 
-from cafezq import app, csrf, db, login
-from cafezq import dao
-from cafezq.decorators import is_safe_next_url
-from cafezq.models import NguoiDung, NguyenLieu, VaiTro
+from cafeshq import app, csrf, db, login
+from cafeshq import dao
+from cafeshq.decorators import is_safe_next_url
+from cafeshq.models import NguoiDung, NguyenLieu, VaiTro
 
 LINE_FIELD_PATTERN = re.compile(r"^lines-(\d{1,4})-(maNL|soLuong|donGiaNhap)$")
 MAX_LINES_PER_PHIEU = 200

@@ -1,8 +1,8 @@
 """Khởi tạo ứng dụng Flask, SQLAlchemy, LoginManager và CSRFProtect cho CAFE ZQ.
 
 Lưu ý kiến trúc:
-- KHÔNG import cafezq.index tại đây để tránh import vòng.
-- Điểm vào duy nhất của ứng dụng là `cafezq.index`.
+- KHÔNG import cafeshq.index tại đây để tránh import vòng.
+- Điểm vào duy nhất của ứng dụng là `cafeshq.index`.
 """
 
 from __future__ import annotations

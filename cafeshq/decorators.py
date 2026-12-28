@@ -9,7 +9,7 @@ from urllib.parse import urlsplit
 from flask import abort, redirect, request, url_for
 from flask_login import current_user
 
-from cafezq.models import VaiTro
+from cafeshq.models import VaiTro
 
 
 def is_safe_next_url(target: str | None) -> bool:

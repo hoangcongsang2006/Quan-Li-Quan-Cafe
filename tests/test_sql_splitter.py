@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from cafezq import BASE_DIR, dao
+from cafeshq import BASE_DIR, dao
 
 
 def test_tach_lenh_co_ban():
