@@ -1,0 +1,49 @@
+{% extends 'layout/base.html' %}
+{% block title %}Đăng ký - CAFE SHQ{% endblock %}
+{% block body_class %}bg-cream{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="auth-wrapper">
+    <div class="cafe-card">
+      <div class="text-center mb-4">
+        <i class="bi bi-person-plus auth-icon"></i>
+        <h1 class="h4 brand-heading mt-2 mb-1">Đăng ký tài khoản khách hàng</h1>
+        <p class="text-cafe-muted small mb-0">Đặt món online nhanh chóng tại CAFE SHQ</p>
+      </div>
+
+      {% if error %}
+        <div class="alert alert-danger py-2" role="alert">{{ error }}</div>
+      {% endif %}
+
+      <form method="post" action="{{ url_for('signup') }}" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="mb-3">
+          <label for="tenDangNhap" class="form-label">Tên đăng nhập <span class="text-danger">*</span></label>
+          <input type="text" class="form-control" id="tenDangNhap" name="tenDangNhap" value="{{ values.tenDangNhap }}" minlength="3" maxlength="100" autocomplete="username" required>
+        </div>
+        <div class="mb-3">
+          <label for="email" class="form-label">Email</label>
+          <input type="email" class="form-control" id="email" name="email" value="{{ values.email }}" maxlength="150" autocomplete="email">
+        </div>
+        <div class="mb-3">
+          <label for="soDienThoai" class="form-label">Số điện thoại</label>
+          <input type="tel" class="form-control" id="soDienThoai" name="soDienThoai" value="{{ values.soDienThoai }}" maxlength="20" autocomplete="tel">
+        </div>
+        <div class="mb-3">
+          <label for="matKhau" class="form-label">Mật khẩu <span class="text-danger">*</span></label>
+          <input type="password" class="form-control" id="matKhau" name="matKhau" minlength="8" autocomplete="new-password" required>
+          <div class="form-text">Tối thiểu 8 ký tự.</div>
+        </div>
+        <div class="mb-4">
+          <label for="xacNhanMatKhau" class="form-label">Nhập lại mật khẩu <span class="text-danger">*</span></label>
+          <input type="password" class="form-control" id="xacNhanMatKhau" name="xacNhanMatKhau" minlength="8" autocomplete="new-password" required>
+        </div>
+        <button type="submit" class="btn btn-cafe w-100 py-2">Đăng ký</button>
+      </form>
+      <p class="text-center small mt-4 mb-0">
+        Đã có tài khoản? <a href="{{ url_for('signin') }}">Đăng nhập</a>
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,211 @@
+/* =========================================================
+   CAFE SHQ - Theme chung (màu/font ước lượng từ ảnh Figma,
+   cần đối chiếu lại với file Figma gốc)
+   ========================================================= */
+:root {
+  --cafe-brown: #7B3A10;          /* header, nút chính */
+  --cafe-brown-dark: #5A2A0C;     /* hover nút chính */
+  --cafe-brown-text: #4A2511;     /* chữ nâu đậm */
+  --cafe-brown-muted: #9C7A62;    /* chữ phụ (đơn vị...) */
+  --cafe-cream: #FFF3E6;          /* nền kem */
+  --cafe-cream-light: #FFF9F2;    /* nền kem nhạt */
+  --cafe-cream-head: #FDEBD3;     /* nền tiêu đề bảng */
+  --cafe-border: #EBD9C6;         /* viền */
+  --cafe-white: #FFFFFF;
+  --cafe-green: #1E5B3A;          /* nút xác nhận */
+  --cafe-green-dark: #154329;
+  --cafe-red: #D64550;            /* nút xóa / tổng tiền */
+  --cafe-red-soft: #FDECEC;       /* dòng cảnh báo */
+  --cafe-badge: #E0403A;
+  --cafe-radius: 8px;
+  --cafe-shadow: 0 2px 10px rgba(74, 37, 17, 0.08);
+  --cafe-font: "Lora", Georgia, "Times New Roman", serif;
+}
+
+html, body { height: 100%; }
+body {
+  display: flex;
+  flex-direction: column;
+  font-family: var(--cafe-font);
+  color: var(--cafe-brown-text);
+  background: var(--cafe-white);
+}
+.site-main { flex: 1 0 auto; }
+body.bg-cream { background: var(--cafe-cream); }
+
+a { color: var(--cafe-brown); }
+a:hover { color: var(--cafe-brown-dark); }
+
+/* ---------- Header ---------- */
+.cafe-navbar {
+  background: var(--cafe-brown);
+  padding-top: .65rem;
+  padding-bottom: .65rem;
+}
+.brand-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  font-weight: 700;
+  letter-spacing: .22em;
+  color: #fff !important;
+  font-size: 1.05rem;
+}
+.brand-logo i { font-size: 1.25rem; }
+.small-logo { font-size: .95rem; }
+.main-links .nav-link {
+  color: rgba(255, 255, 255, .85) !important;
+  text-transform: uppercase;
+  font-size: .75rem;
+  letter-spacing: .12em;
+  padding: .35rem .7rem !important;
+  border-bottom: 2px solid transparent;
+}
+.main-links .nav-link.active,
+.main-links .nav-link:hover { color: #fff !important; border-bottom-color: rgba(255, 255, 255, .7); }
+.cart-link {
+  position: relative;
+  color: #fff;
+  font-size: 1.2rem;
+  text-decoration: none;
+}
+.cart-link:hover { color: var(--cafe-cream); }
+.cart-badge {
+  position: absolute;
+  top: -8px;
+  right: -10px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: var(--cafe-badge);
+  color: #fff;
+  font-size: .62rem;
+  line-height: 17px;
+  text-align: center;
+  font-family: Arial, sans-serif;
+}
+.header-divider { width: 1px; height: 22px; background: rgba(255, 255, 255, .35); }
+.user-toggle { color: #fff; text-decoration: none; display: inline-flex; align-items: center; gap: .45rem; font-size: .8rem; }
+.user-toggle:hover { color: var(--cafe-cream); }
+.avatar-circle {
+  width: 26px; height: 26px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--cafe-cream); color: var(--cafe-brown); font-size: .85rem;
+}
+.header-auth-link { color: #fff; text-decoration: none; font-size: .85rem; }
+.header-auth-link:hover { color: var(--cafe-cream); }
+
+/* ---------- Footer ---------- */
+.site-footer {
+  flex-shrink: 0;
+  background: var(--cafe-brown-dark);
+  color: #fff;
+  padding: 1.1rem 0;
+  margin-top: 2rem;
+}
+.footer-links a { color: rgba(255, 255, 255, .8); margin: 0 .6rem; text-decoration: none; font-size: .85rem; }
+.footer-links a:hover { color: #fff; }
+
+/* ---------- Buttons ---------- */
+.btn-cafe {
+  background: var(--cafe-brown);
+  color: #fff;
+  border: 1px solid var(--cafe-brown);
+  border-radius: var(--cafe-radius);
+}
+.btn-cafe:hover, .btn-cafe:focus { background: var(--cafe-brown-dark); border-color: var(--cafe-brown-dark); color: #fff; }
+.btn-cafe:disabled { background: #b9967f; border-color: #b9967f; color: #fff; }
+.btn-outline-cafe {
+  background: #fff;
+  color: var(--cafe-brown);
+  border: 1px solid var(--cafe-brown);
+  border-radius: var(--cafe-radius);
+}
+.btn-outline-cafe:hover { background: var(--cafe-cream); color: var(--cafe-brown-dark); }
+.btn-cream { background: var(--cafe-cream); color: var(--cafe-brown); border: none; }
+.btn-cream:hover { background: #fff; color: var(--cafe-brown-dark); }
+.btn-confirm {
+  background: var(--cafe-green);
+  color: #fff;
+  border: 1px solid var(--cafe-green);
+  border-radius: 4px;
+  text-transform: uppercase;
+  letter-spacing: .1em;
+  font-size: .78rem;
+  font-weight: 600;
+}
+.btn-confirm:hover { background: var(--cafe-green-dark); color: #fff; }
+.btn-danger-outline {
+  background: #fff;
+  color: var(--cafe-red);
+  border: 1px solid #F2B8BC;
+  border-radius: 4px;
+}
+.btn-danger-outline:hover { background: var(--cafe-red-soft); color: var(--cafe-red); border-color: var(--cafe-red); }
+.btn-icon {
+  width: 30px; height: 30px; padding: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 4px; font-size: .85rem;
+}
+.btn-edit-outline { background: #fff; color: var(--cafe-brown-muted); border: 1px solid var(--cafe-border); }
+.btn-edit-outline:hover { background: var(--cafe-cream); color: var(--cafe-brown); }
+
+/* ---------- Typography ---------- */
+.brand-heading { color: var(--cafe-brown-text); font-weight: 700; }
+.section-title {
+  text-transform: uppercase;
+  letter-spacing: .12em;
+  font-weight: 700;
+  font-size: 1rem;
+  color: var(--cafe-brown-text);
+}
+.text-cafe-muted { color: var(--cafe-brown-muted) !important; }
+
+/* ---------- Form ---------- */
+.form-control:focus, .form-select:focus {
+  border-color: #C49A7A;
+  box-shadow: 0 0 0 .2rem rgba(123, 58, 16, .15);
+}
+.form-label { font-weight: 600; font-size: .9rem; }
+
+/* ---------- Cards / auth ---------- */
+.cafe-card {
+  background: #fff;
+  border: 1px solid var(--cafe-border);
+  border-radius: 10px;
+  box-shadow: var(--cafe-shadow);
+}
+.auth-wrapper { max-width: 440px; margin: 3rem auto; }
+.auth-wrapper .cafe-card { padding: 2rem; }
+.auth-icon { font-size: 2.2rem; color: var(--cafe-brown); }
+
+/* ---------- Home ---------- */
+.hero {
+  background: linear-gradient(135deg, var(--cafe-cream) 0%, #FBE2C4 100%);
+  border-bottom: 1px solid var(--cafe-border);
+  padding: 4rem 0;
+}
+.hero h1 { font-weight: 700; letter-spacing: .04em; }
+.feature-card { padding: 1.5rem; height: 100%; }
+.feature-card i { font-size: 1.8rem; color: var(--cafe-brown); }
+
+/* ---------- Error page ---------- */
+.error-box { max-width: 520px; }
+.error-code { font-size: 4.5rem; font-weight: 700; color: var(--cafe-brown); line-height: 1; }
+
+/* ---------- Skeleton pages ---------- */
+.todo-box {
+  border: 2px dashed var(--cafe-border);
+  border-radius: 10px;
+  padding: 2.5rem;
+  background: var(--cafe-cream-light);
+  text-align: center;
+}
+
+.alert { border-radius: var(--cafe-radius); }
+
+@media print {
+  .no-print, .site-header, .site-footer { display: none !important; }
+  body { background: #fff !important; }
+}

@@ -1,0 +1,40 @@
+{% extends 'layout/base.html' %}
+{% block title %}Đăng nhập - CAFE SHQ{% endblock %}
+{% block body_class %}bg-cream{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="auth-wrapper">
+    <div class="cafe-card">
+      <div class="text-center mb-4">
+        <i class="bi bi-cup-hot auth-icon"></i>
+        <h1 class="h4 brand-heading mt-2 mb-1">Đăng nhập</h1>
+        <p class="text-cafe-muted small mb-0">Chào mừng bạn quay lại CAFE SHQ</p>
+      </div>
+
+      {% if error %}
+        <div class="alert alert-danger py-2" role="alert">{{ error }}</div>
+      {% endif %}
+
+      <form method="post" action="{{ url_for('signin') }}" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
+        <div class="mb-3">
+          <label for="tenDangNhap" class="form-label">Tên đăng nhập</label>
+          <input type="text" class="form-control" id="tenDangNhap" name="tenDangNhap" value="{{ ten_dang_nhap }}" maxlength="100" autocomplete="username" required autofocus>
+        </div>
+        <div class="mb-3">
+          <label for="matKhau" class="form-label">Mật khẩu</label>
+          <input type="password" class="form-control" id="matKhau" name="matKhau" autocomplete="current-password" required>
+        </div>
+        <div class="d-flex justify-content-end mb-3">
+          <a href="{{ url_for('forgot_pass') }}" class="small">Quên mật khẩu?</a>
+        </div>
+        <button type="submit" class="btn btn-cafe w-100 py-2">Đăng nhập</button>
+      </form>
+      <p class="text-center small mt-4 mb-0">
+        Chưa có tài khoản? <a href="{{ url_for('signup') }}">Đăng ký ngay</a>
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}

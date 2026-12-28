@@ -1,0 +1,66 @@
+{% extends 'layout/base.html' %}
+{% block title %}Phiếu nhập #{{ phieu.maPhieu }} - CAFE SHQ{% endblock %}
+{% block body_class %}bg-cream{% endblock %}
+{% block extra_css %}<link href="{{ url_for('static', filename='css/kho.css') }}" rel="stylesheet">{% endblock %}
+{% block content %}
+<div class="container kho-page py-3">
+  <ul class="kho-tabs no-print">
+    <li><a href="{{ url_for('kho.index') }}">Danh sách tồn kho</a></li>
+    <li><a href="{{ url_for('kho.tao_phieu_nhap') }}" class="active">Tạo phiếu nhập</a></li>
+    <li><a href="{{ url_for('nguoidung.index_view') }}">Quản lý tài khoản</a></li>
+  </ul>
+
+  <div class="print-area phieu-view cafe-card p-4">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+      <div>
+        <div class="brand-logo text-dark-brand"><i class="bi bi-cup-hot"></i><span>CAFE&nbsp;&nbsp;SHQ</span></div>
+        <h1 class="section-title mt-2 mb-0">Phiếu nhập kho #{{ phieu.maPhieu }}</h1>
+      </div>
+      <dl class="phieu-meta mb-0">
+        <div><dt>Ngày nhập:</dt><dd>{{ phieu.ngayNhap.strftime('%d/%m/%Y %H:%M') }}</dd></div>
+        <div><dt>Người lập:</dt><dd>{{ phieu.nguoi_lap.tenDangNhap if phieu.nguoi_lap else '' }}</dd></div>
+      </dl>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table kho-table align-middle mb-0">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Tên nguyên liệu</th>
+            <th>Đơn vị</th>
+            <th class="text-end">Số lượng</th>
+            <th class="text-end">Đơn giá nhập</th>
+            <th class="text-end">Thành tiền</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for ct in phieu.chi_tiets %}
+          <tr>
+            <td>{{ loop.index }}</td>
+            <td class="fw-semibold">{{ ct.nguyen_lieu.tenNL }}</td>
+            <td class="text-cafe-muted">{{ ct.donViNhap }}</td>
+            <td class="text-end">{{ ct.soLuong|qty }}</td>
+            <td class="text-end">{{ ct.donGiaNhap|vnd }}</td>
+            <td class="text-end">{{ ct.thanh_tien|vnd }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+        <tfoot>
+          <tr>
+            <th colspan="5" class="text-end">Tổng giá trị nhập</th>
+            <th class="text-end">{{ phieu.tong_tien_nhap|vnd }}</th>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  </div>
+
+  <div class="d-flex flex-wrap gap-2 mt-3 no-print">
+    <a href="{{ url_for('kho.index') }}" class="btn btn-outline-cafe"><i class="bi bi-arrow-left me-1"></i>Về danh sách tồn kho</a>
+    <button type="button" class="btn btn-outline-cafe" id="btnPrint"><i class="bi bi-printer me-1"></i>In phiếu</button>
+    <a href="{{ url_for('kho.tao_phieu_nhap') }}" class="btn btn-cafe ms-auto"><i class="bi bi-plus-lg me-1"></i>Tạo phiếu mới</a>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}<script src="{{ url_for('static', filename='js/kho.js') }}"></script>{% endblock %}

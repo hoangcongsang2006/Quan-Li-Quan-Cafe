@@ -1,0 +1,116 @@
+{% extends 'layout/base.html' %}
+{% block title %}Danh sách tồn kho - CAFE SHQ{% endblock %}
+{% block body_class %}bg-cream{% endblock %}
+{% block extra_css %}<link href="{{ url_for('static', filename='css/kho.css') }}" rel="stylesheet">{% endblock %}
+{% block content %}
+<div class="container kho-page py-3">
+  <ul class="kho-tabs no-print">
+    <li><a href="{{ url_for('kho.index') }}" class="{% if active_tab == 'kho' %}active{% endif %}">Danh sách tồn kho</a></li>
+    <li><a href="{{ url_for('kho.tao_phieu_nhap') }}" class="{% if active_tab == 'phieu' %}active{% endif %}">Tạo phiếu nhập</a></li>
+    <li><a href="{{ url_for('nguoidung.index_view') }}">Quản lý tài khoản</a></li>
+  </ul>
+
+  {% if so_sap_het > 0 %}
+  <div class="low-stock-banner" role="alert">
+    <i class="bi bi-exclamation-triangle-fill me-2"></i>
+    Có <strong>{{ so_sap_het }}</strong> nguyên liệu sắp hết hàng (tồn kho dưới mức tối thiểu). Vui lòng lập phiếu nhập bổ sung.
+  </div>
+  {% endif %}
+
+  <form method="get" action="{{ url_for('kho.index') }}" class="kho-search mb-3" role="search">
+    <i class="bi bi-search"></i>
+    <input type="search" name="q" value="{{ q }}" maxlength="100" class="form-control" placeholder="Tìm kiếm nguyên liệu, sản phẩm..." aria-label="Tìm kiếm nguyên liệu">
+  </form>
+
+  <div class="kho-table-wrap">
+    <table class="table kho-table mb-0 align-middle">
+      <thead>
+        <tr>
+          <th>Tên nguyên liệu</th>
+          <th>Đơn vị</th>
+          <th>Tồn kho</th>
+          <th>Mức tối thiểu</th>
+          <th class="text-center">Hành động</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for nl in items %}
+        <tr class="{% if nl.sap_het_hang %}row-low-stock{% endif %}">
+          <td class="fw-semibold">
+            {{ nl.tenNL }}
+            {% if nl.sap_het_hang %}<span class="badge-low-stock">Sắp hết hàng</span>{% endif %}
+          </td>
+          <td class="text-cafe-muted">{{ nl.donVi }}</td>
+          <td class="fw-semibold">{{ nl.soLuongTon|qty }}</td>
+          <td class="text-cafe-muted">{{ nl.mucTonToiThieu|qty }}</td>
+          <td class="text-center text-nowrap">
+            <button type="button" class="btn btn-icon btn-edit-outline js-edit-nl"
+                    data-bs-toggle="modal" data-bs-target="#editModal"
+                    data-action="{{ url_for('kho.sua_nguyen_lieu', ma_nl=nl.maNL) }}"
+                    data-ten="{{ nl.tenNL }}" data-donvi="{{ nl.donVi }}"
+                    data-ton="{{ nl.soLuongTon|qty_input }}" data-min="{{ nl.mucTonToiThieu|qty_input }}"
+                    title="Sửa" aria-label="Sửa {{ nl.tenNL }}">
+              <i class="bi bi-pencil"></i>
+            </button>
+            <form method="post" action="{{ url_for('kho.xoa_nguyen_lieu', ma_nl=nl.maNL) }}" class="d-inline js-confirm"
+                  data-confirm="Bạn có chắc muốn xóa nguyên liệu '{{ nl.tenNL }}'?">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="q" value="{{ q }}">
+              <button type="submit" class="btn btn-icon btn-danger-outline" title="Xóa" aria-label="Xóa {{ nl.tenNL }}">
+                <i class="bi bi-trash"></i>
+              </button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="5" class="text-center text-cafe-muted py-4">
+            {% if q %}Không tìm thấy nguyên liệu nào khớp với "{{ q }}".{% else %}Chưa có nguyên liệu nào trong kho.{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Modal sửa / kiểm kê nguyên liệu -->
+<div class="modal fade" id="editModal" tabindex="-1" aria-labelledby="editModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form method="post" action="" class="modal-content" id="editForm">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="q" value="{{ q }}">
+      <div class="modal-header">
+        <h2 class="modal-title h5 brand-heading" id="editModalLabel">Sửa / kiểm kê nguyên liệu</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label" for="editTen">Tên nguyên liệu</label>
+          <input type="text" class="form-control" id="editTen" name="tenNL" maxlength="120" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="editDonVi">Đơn vị</label>
+          <input type="text" class="form-control" id="editDonVi" name="donVi" maxlength="50" required>
+        </div>
+        <div class="row g-3">
+          <div class="col-6">
+            <label class="form-label" for="editTon">Tồn kho (kiểm kê)</label>
+            <input type="number" class="form-control" id="editTon" name="soLuongTon" min="0" step="0.001" required>
+          </div>
+          <div class="col-6">
+            <label class="form-label" for="editMin">Mức tối thiểu</label>
+            <input type="number" class="form-control" id="editMin" name="mucTonToiThieu" min="0" step="0.001" required>
+          </div>
+        </div>
+        <div class="form-text mt-2">Số lượng không âm, tối đa 3 chữ số thập phân.</div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-cafe" data-bs-dismiss="modal">Hủy</button>
+        <button type="submit" class="btn btn-cafe">Lưu thay đổi</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}<script src="{{ url_for('static', filename='js/kho.js') }}"></script>{% endblock %}

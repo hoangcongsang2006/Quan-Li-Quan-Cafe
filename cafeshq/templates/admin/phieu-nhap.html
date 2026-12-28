@@ -1,0 +1,120 @@
+{% extends 'layout/base.html' %}
+{% block title %}Tạo phiếu nhập - CAFE SHQ{% endblock %}
+{% block body_class %}bg-cream{% endblock %}
+{% block extra_css %}<link href="{{ url_for('static', filename='css/kho.css') }}" rel="stylesheet">{% endblock %}
+{% block content %}
+<div class="container kho-page py-3">
+  <ul class="kho-tabs no-print">
+    <li><a href="{{ url_for('kho.index') }}" class="{% if active_tab == 'kho' %}active{% endif %}">Danh sách tồn kho</a></li>
+    <li><a href="{{ url_for('kho.tao_phieu_nhap') }}" class="{% if active_tab == 'phieu' %}active{% endif %}">Tạo phiếu nhập</a></li>
+    <li><a href="{{ url_for('nguoidung.index_view') }}">Quản lý tài khoản</a></li>
+  </ul>
+
+  <div class="row g-4">
+    <!-- Cột trái: chọn mặt hàng -->
+    <div class="col-lg-6 no-print">
+      <h2 class="section-title mb-3">Chọn mặt hàng nhập</h2>
+      <div class="kho-search mb-2">
+        <i class="bi bi-search"></i>
+        <input type="search" id="nlFilter" class="form-control" placeholder="Tìm hàng hóa..." aria-label="Lọc nguyên liệu" autocomplete="off">
+      </div>
+      <button type="button" class="btn btn-add-new w-100 mb-3" data-bs-toggle="modal" data-bs-target="#createNlModal">
+        + Tạo mới mặt hàng
+      </button>
+      <div class="nl-list" id="nlList">
+        {% for nl in items %}
+        <button type="button" class="nl-item" data-ma="{{ nl.maNL }}" data-ten="{{ nl.tenNL }}" data-donvi="{{ nl.donVi }}">
+          <span class="nl-name">{{ nl.tenNL }}</span>
+          <span class="nl-unit">{{ nl.donVi }}</span>
+        </button>
+        {% endfor %}
+        <div class="nl-empty text-cafe-muted text-center py-3 {% if items %}d-none{% endif %}" id="nlEmpty">Không có mặt hàng phù hợp.</div>
+      </div>
+    </div>
+
+    <!-- Cột phải: chi tiết phiếu nhập -->
+    <div class="col-lg-6">
+      <form method="post" action="{{ url_for('kho.tao_phieu_nhap') }}" id="phieuForm" class="print-area" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="d-flex justify-content-between align-items-end mb-3 flex-wrap gap-2">
+          <h2 class="section-title mb-0">Chi tiết phiếu nhập</h2>
+          <div class="d-flex align-items-center gap-2 ngay-nhap-group">
+            <label for="ngayNhap" class="form-label mb-0 small text-nowrap">Ngày nhập</label>
+            <input type="date" id="ngayNhap" name="ngayNhap" class="form-control form-control-sm" value="{{ ngay_nhap }}" max="{{ max_ngay }}" required>
+          </div>
+        </div>
+
+        <div class="phieu-box">
+          <div id="phieuLines" class="phieu-lines"></div>
+          <div id="phieuEmpty" class="text-center text-cafe-muted py-5">
+            <i class="bi bi-inbox fs-3 d-block mb-2"></i>
+            Chọn mặt hàng ở cột bên trái để thêm vào phiếu nhập.
+          </div>
+        </div>
+        <div id="hiddenLines"></div>
+
+        <div class="row g-2 mt-3 no-print">
+          <div class="col-6">
+            <button type="button" class="btn btn-outline-cafe w-100 btn-print" id="btnPrint">
+              <i class="bi bi-printer me-1"></i> In phiếu
+            </button>
+          </div>
+          <div class="col-6">
+            <button type="submit" class="btn btn-confirm w-100 py-2" id="btnSubmitPhieu">Xác nhận nhập kho</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Dữ liệu dòng đã nhập (khi server báo lỗi, hiển thị lại) -->
+<script type="application/json" id="prefillData">{{ prefill|tojson }}</script>
+<template id="lineTemplate">
+  <div class="phieu-line" data-ma="">
+    <div class="phieu-line-info">
+      <div class="nl-name"></div>
+      <div class="nl-unit"></div>
+    </div>
+    <div class="phieu-line-inputs">
+      <label class="line-label">SL:</label>
+      <input type="number" class="form-control form-control-sm line-qty" min="0.001" step="0.001" required aria-label="Số lượng">
+      <label class="line-label">Giá:</label>
+      <input type="number" class="form-control form-control-sm line-price" min="0" step="1" placeholder="0" aria-label="Đơn giá nhập">
+      <button type="button" class="btn btn-icon btn-danger-outline line-remove no-print" title="Xóa dòng" aria-label="Xóa dòng"><i class="bi bi-trash"></i></button>
+    </div>
+  </div>
+</template>
+
+<!-- Modal tạo mới mặt hàng -->
+<div class="modal fade" id="createNlModal" tabindex="-1" aria-labelledby="createNlLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form class="modal-content" id="createNlForm" data-url="{{ url_for('kho.tao_nguyen_lieu') }}" novalidate>
+      <div class="modal-header">
+        <h2 class="modal-title h5 brand-heading" id="createNlLabel">Tạo mới mặt hàng</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+      </div>
+      <div class="modal-body">
+        <div class="alert alert-danger py-2 d-none" id="createNlError" role="alert"></div>
+        <div class="mb-3">
+          <label class="form-label" for="newTen">Tên nguyên liệu</label>
+          <input type="text" class="form-control" id="newTen" maxlength="120" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="newDonVi">Đơn vị</label>
+          <input type="text" class="form-control" id="newDonVi" maxlength="50" required>
+        </div>
+        <div class="mb-1">
+          <label class="form-label" for="newMin">Mức tồn tối thiểu</label>
+          <input type="number" class="form-control" id="newMin" min="0" step="0.001" value="5" required>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-cafe" data-bs-dismiss="modal">Hủy</button>
+        <button type="submit" class="btn btn-cafe" id="btnCreateNl">Tạo mặt hàng</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}<script src="{{ url_for('static', filename='js/kho.js') }}"></script>{% endblock %}
