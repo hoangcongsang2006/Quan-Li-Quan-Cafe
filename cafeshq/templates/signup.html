@@ -16,7 +16,6 @@
       {% endif %}
 
       <form method="post" action="{{ url_for('signup') }}" novalidate>
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="mb-3">
           <label for="tenDangNhap" class="form-label">Tên đăng nhập <span class="text-danger">*</span></label>
           <input type="text" class="form-control" id="tenDangNhap" name="tenDangNhap" value="{{ values.tenDangNhap }}" minlength="3" maxlength="100" autocomplete="username" required>

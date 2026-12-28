@@ -688,13 +688,24 @@ def remove_cart_item(raw_cart, ma_mon):
     return cleaned, removed
 
 
+class HiddenCartItemsError(ValueError):
+    def __init__(self, message, cleaned_cart, removed_messages):
+        super().__init__(message)
+        self.cleaned_cart = cleaned_cart
+        self.removed_messages = removed_messages
+
+
 def checkout_online_cart(ma_kh, raw_cart):
     khach = db.session.get(NguoiDung, ma_kh)
     if khach is None or khach.vaiTro != VaiTro.KHACH_HANG or not khach.is_active:
         raise PermissionError("Chỉ tài khoản khách hàng đang hoạt động mới được đặt món.")
     cleaned, removed, summary = inspect_and_clean_cart(raw_cart)
     if removed:
-        raise ValueError("Một số món trong giỏ vừa ngừng phục vụ và đã được cập nhật lại. Vui lòng kiểm tra giỏ hàng.")
+        raise HiddenCartItemsError(
+            "Một số món trong giỏ vừa ngừng phục vụ và đã được cập nhật lại. Vui lòng kiểm tra giỏ hàng.",
+            cleaned_cart=cleaned,
+            removed_messages=removed,
+        )
     items = summary["items"]
     if not items:
         raise ValueError("Giỏ hàng của bạn đang trống.")

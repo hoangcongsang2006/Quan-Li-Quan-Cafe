@@ -1,12 +1,13 @@
 import os
+from datetime import timedelta
 from pathlib import Path
 from urllib.parse import quote_plus
 
 from dotenv import load_dotenv
 from flask import Flask
 from flask_login import LoginManager
+from flask_mail import Mail
 from flask_sqlalchemy import SQLAlchemy
-from flask_wtf.csrf import CSRFProtect
 
 BASE_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = BASE_DIR.parent
@@ -44,20 +45,25 @@ app.config.update(
     SECRET_KEY=secret_key,
     SQLALCHEMY_DATABASE_URI=build_mysql_uri(include_db=True),
     SQLALCHEMY_TRACK_MODIFICATIONS=False,
-    SQLALCHEMY_ENGINE_OPTIONS={"pool_pre_ping": True, "pool_recycle": 280},
     SESSION_COOKIE_SECURE=cookie_secure,
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",
+    REMEMBER_COOKIE_DURATION=timedelta(days=30),
     REMEMBER_COOKIE_SECURE=cookie_secure,
     REMEMBER_COOKIE_HTTPONLY=True,
     REMEMBER_COOKIE_SAMESITE="Lax",
     TESTING=is_testing,
-    WTF_CSRF_ENABLED=not is_testing,
+    MAIL_SERVER=os.getenv("SMTP_HOST", "").strip(),
+    MAIL_PORT=int(os.getenv("SMTP_PORT", "587").strip() or "587"),
+    MAIL_USE_TLS=os.getenv("SMTP_USE_TLS", "true").strip().lower() == "true",
+    MAIL_USERNAME=os.getenv("SMTP_USER", "").strip(),
+    MAIL_PASSWORD=os.getenv("SMTP_PASSWORD", ""),
+    MAIL_DEFAULT_SENDER=os.getenv("SMTP_FROM", "").strip() or os.getenv("SMTP_USER", "").strip(),
 )
 
 db = SQLAlchemy(app)
+mail = Mail(app)
 login = LoginManager(app)
 login.login_view = "signin"
 login.login_message = "Vui lòng đăng nhập để tiếp tục."
 login.login_message_category = "warning"
-csrf = CSRFProtect(app)

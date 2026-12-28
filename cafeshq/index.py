@@ -7,7 +7,6 @@ from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 import click
 from flask import abort, flash, redirect, render_template, render_template_string, request, session, url_for
 from flask_login import current_user, login_required, login_user, logout_user
-from flask_wtf.csrf import CSRFError
 from sqlalchemy.exc import DBAPIError, SQLAlchemyError
 
 from cafeshq import app, db, get_configured_db_name, login
@@ -89,6 +88,14 @@ def inject_globals():
     return {"cart_count": cart_count, "VaiTro": VaiTro}
 
 
+@app.after_request
+def set_security_headers(response):
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "same-origin")
+    return response
+
+
 ERROR_TEMPLATE = """{% extends 'layout/base.html' %}
 {% block title %}Lỗi {{ code }} - CAFE SHQ{% endblock %}
 {% block content %}
@@ -103,7 +110,6 @@ ERROR_TEMPLATE = """{% extends 'layout/base.html' %}
 {% endblock %}"""
 
 
-@app.errorhandler(CSRFError)
 @app.errorhandler(400)
 @app.errorhandler(403)
 @app.errorhandler(404)
@@ -111,7 +117,7 @@ ERROR_TEMPLATE = """{% extends 'layout/base.html' %}
 def handle_http_error(err):
     code = getattr(err, "code", 400) or 400
     messages = {
-        400: ("Yêu cầu không hợp lệ", "Yêu cầu không hợp lệ hoặc mã bảo mật CSRF đã hết hạn. Vui lòng tải lại trang."),
+        400: ("Yêu cầu không hợp lệ", "Yêu cầu không hợp lệ. Vui lòng tải lại trang và thử lại."),
         403: ("Không có quyền truy cập", "Tài khoản của bạn không có quyền truy cập chức năng này."),
         404: ("Không tìm thấy trang", "Trang hoặc dữ liệu bạn yêu cầu không tồn tại."),
         405: ("Phương thức không được hỗ trợ", "Thao tác này không được phép bằng phương thức hiện tại."),
@@ -296,18 +302,18 @@ def cart_clear():
 @app.route("/cart/checkout", methods=["POST"])
 @role_required(VaiTro.KHACH_HANG)
 def cart_checkout():
-    cleaned, removed, _ = dao.inspect_and_clean_cart(_get_cart())
-    if removed:
-        _save_cart(cleaned)
-        for msg in removed:
-            flash(msg, "warning")
-        flash("Một số món trong giỏ vừa ngừng phục vụ và đã được cập nhật lại. Vui lòng kiểm tra giỏ hàng.", "danger")
-        return redirect(url_for("cart"))
-    if not cleaned:
+    current_cart = _get_cart()
+    if not current_cart:
         flash("Giỏ hàng của bạn đang trống.", "warning")
         return redirect(url_for("cart"))
     try:
-        hoa_don = dao.checkout_online_cart(current_user.maND, cleaned)
+        hoa_don = dao.checkout_online_cart(current_user.maND, current_cart)
+    except dao.HiddenCartItemsError as exc:
+        _save_cart(exc.cleaned_cart)
+        for msg in exc.removed_messages:
+            flash(msg, "warning")
+        flash(str(exc), "danger")
+        return redirect(url_for("cart"))
     except (ValueError, PermissionError) as exc:
         db.session.rollback()
         flash(str(exc), "danger")

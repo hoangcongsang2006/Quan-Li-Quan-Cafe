@@ -40,14 +40,12 @@
                 <td>
                   <div class="qty-stepper">
                     <form method="post" action="{{ url_for('cart_update') }}">
-                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                       <input type="hidden" name="maMon" value="{{ item.maMon }}">
                       <input type="hidden" name="action" value="dec">
                       <button type="submit" class="qty-btn" aria-label="Giảm số lượng {{ item.tenMon }}" {% if item.soLuong <= 1 %}disabled{% endif %}>-</button>
                     </form>
                     <span class="qty-value">{{ item.soLuong }}</span>
                     <form method="post" action="{{ url_for('cart_update') }}">
-                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                       <input type="hidden" name="maMon" value="{{ item.maMon }}">
                       <input type="hidden" name="action" value="inc">
                       <button type="submit" class="qty-btn" aria-label="Tăng số lượng {{ item.tenMon }}" {% if item.soLuong >= 99 %}disabled{% endif %}>+</button>
@@ -57,7 +55,6 @@
                 <td class="fw-semibold text-nowrap">{{ item.thanhTien|vnd }}</td>
                 <td class="text-center">
                   <form method="post" action="{{ url_for('cart_remove') }}" class="js-cart-confirm" data-confirm="Xóa '{{ item.tenMon }}' khỏi giỏ hàng?">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <input type="hidden" name="maMon" value="{{ item.maMon }}">
                     <button type="submit" class="btn-trash" aria-label="Xóa {{ item.tenMon }}"><i class="bi bi-trash3"></i></button>
                   </form>
@@ -70,7 +67,6 @@
         <div class="d-flex justify-content-between align-items-center cart-footer">
           <a href="{{ url_for('menu') }}" class="continue-link"><i class="bi bi-arrow-left me-2"></i>Tiếp tục mua sắm</a>
           <form method="post" action="{{ url_for('cart_clear') }}" class="js-cart-confirm" data-confirm="Bạn có chắc muốn xóa hết giỏ hàng?">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <button type="submit" class="btn btn-sm btn-danger-outline px-3">Xóa hết giỏ hàng</button>
           </form>
         </div>
@@ -95,7 +91,6 @@
           <span class="total-amount">{{ summary['tong_cong']|vnd }}</span>
         </div>
         <form method="post" action="{{ url_for('cart_checkout') }}" id="checkoutForm" class="mt-3">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button type="submit" class="btn btn-checkout w-100" id="btnCheckout">Thanh toán ngay</button>
         </form>
         <p class="small text-cafe-muted text-center mt-2 mb-0">Thanh toán online (giả lập)</p>

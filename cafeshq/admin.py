@@ -1,10 +1,4 @@
-"""Đăng ký Flask-Admin: trang quản trị chỉ cho ADMIN và các màn hình quản lý kho (KhoView).
-
-Ghi chú CSRF:
-- Toàn bộ blueprint do Flask-Admin tạo ra được exempt khỏi CSRFProtect toàn cục.
-- Mọi request POST của KhoView tự gọi `flask_wtf.csrf.validate_csrf`.
-- Các ModelView thêm sau này PHẢI khai báo `form_base_class = SecureForm` (xem SecureModelViewMixin).
-"""
+"""Đăng ký Flask-Admin: trang quản trị chỉ cho ADMIN và các màn hình quản lý kho (KhoView)."""
 
 from __future__ import annotations
 
@@ -17,11 +11,10 @@ from flask_admin.contrib.sqla import ModelView
 from flask_admin.form import SecureForm
 from flask_admin.menu import MenuLink
 from flask_login import current_user
-from flask_wtf.csrf import validate_csrf
 from sqlalchemy.exc import SQLAlchemyError
 from wtforms.validators import ValidationError
 
-from cafeshq import app, csrf, db, login
+from cafeshq import app, db, login
 from cafeshq import dao
 from cafeshq.decorators import is_safe_next_url
 from cafeshq.models import NguoiDung, NguyenLieu, VaiTro
@@ -31,22 +24,6 @@ MAX_LINES_PER_PHIEU = 200
 
 def _is_admin() -> bool:
     return bool(current_user.is_authenticated and current_user.vaiTro == VaiTro.ADMIN)
-
-
-def _csrf_ok() -> bool:
-    """Kiểm tra CSRF token cho POST của Flask-Admin (bỏ qua khi tắt CSRF trong môi trường test)."""
-    if not app.config.get("WTF_CSRF_ENABLED", True):
-        return True
-    token = (
-        request.form.get("csrf_token")
-        or request.headers.get("X-CSRFToken")
-        or request.headers.get("X-CSRF-Token")
-    )
-    try:
-        validate_csrf(token)
-    except ValidationError:
-        return False
-    return True
 
 
 class AdminOnlyMixin:
@@ -99,8 +76,6 @@ class KhoView(AdminOnlyMixin, BaseView):
 
     @expose("/<int:ma_nl>/sua", methods=("POST",))
     def sua_nguyen_lieu(self, ma_nl: int):
-        if not _csrf_ok():
-            abort(400)
         try:
             nl = dao.update_nguyen_lieu(
                 ma_nl,
@@ -124,8 +99,6 @@ class KhoView(AdminOnlyMixin, BaseView):
 
     @expose("/<int:ma_nl>/xoa", methods=("POST",))
     def xoa_nguyen_lieu(self, ma_nl: int):
-        if not _csrf_ok():
-            abort(400)
         try:
             dao.delete_nguyen_lieu(ma_nl)
         except LookupError:
@@ -143,9 +116,7 @@ class KhoView(AdminOnlyMixin, BaseView):
 
     @expose("/nguyen-lieu/tao", methods=("POST",))
     def tao_nguyen_lieu(self):
-        """API JSON tạo nhanh mặt hàng mới từ màn Tạo phiếu nhập (fetch + X-CSRFToken)."""
-        if not _csrf_ok():
-            return jsonify(ok=False, error="Phiên làm việc đã hết hạn (CSRF). Vui lòng tải lại trang."), 400
+        """API JSON tạo nhanh mặt hàng mới từ màn Tạo phiếu nhập."""
         payload: Any = request.get_json(silent=True)
         if not isinstance(payload, dict):
             return jsonify(ok=False, error="Dữ liệu gửi lên không hợp lệ."), 400
@@ -171,7 +142,7 @@ class KhoView(AdminOnlyMixin, BaseView):
         buckets = {}
         allowed = {"maNL", "soLuong", "donGiaNhap"}
         for key in form.keys():
-            parts = key.split("-")
+            parts = key.split("-", 2)
             if len(parts) == 3 and parts[0] == "lines" and parts[1].isdigit() and parts[2] in allowed:
                 buckets.setdefault(int(parts[1]), {})[parts[2]] = form.get(key)
         return [buckets[i] for i in sorted(buckets)]
@@ -231,9 +202,6 @@ class KhoView(AdminOnlyMixin, BaseView):
     def tao_phieu_nhap(self):
         if request.method == "GET":
             return self._render_tao_phieu("", [])
-
-        if not _csrf_ok():
-            abort(400)
 
         ngay_nhap = (request.form.get("ngayNhap") or "").strip()[:10]
         lines = self._parse_lines(request.form)
@@ -355,10 +323,6 @@ account_view = AccountAdminView(
 admin_site.add_view(kho_view)
 admin_site.add_view(account_view)
 admin_site.add_link(MenuLink(name="Về trang chủ Web", url="/"))
-
-for _view in admin_site._views:
-    if getattr(_view, "blueprint", None) is not None:
-        csrf.exempt(_view.blueprint)
 
 for _rule in app.url_map.iter_rules():
     if _rule.endpoint.startswith(("admin.", "kho.", "nguoidung.")):

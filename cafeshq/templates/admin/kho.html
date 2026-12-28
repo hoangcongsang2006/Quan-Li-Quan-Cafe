@@ -53,7 +53,6 @@
             </button>
             <form method="post" action="{{ url_for('kho.xoa_nguyen_lieu', ma_nl=nl.maNL) }}" class="d-inline js-confirm"
                   data-confirm="Bạn có chắc muốn xóa nguyên liệu '{{ nl.tenNL }}'?">
-              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
               <input type="hidden" name="q" value="{{ q }}">
               <button type="submit" class="btn btn-icon btn-danger-outline" title="Xóa" aria-label="Xóa {{ nl.tenNL }}">
                 <i class="bi bi-trash"></i>
@@ -77,7 +76,6 @@
 <div class="modal fade" id="editModal" tabindex="-1" aria-labelledby="editModalLabel" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
     <form method="post" action="" class="modal-content" id="editForm">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <input type="hidden" name="q" value="{{ q }}">
       <div class="modal-header">
         <h2 class="modal-title h5 brand-heading" id="editModalLabel">Sửa / kiểm kê nguyên liệu</h2>
