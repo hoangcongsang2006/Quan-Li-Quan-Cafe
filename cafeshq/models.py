@@ -10,7 +10,6 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 from cafeshq import app, csrf, db, login
 
-
 class VaiTro:
     """Hằng số các vai trò người dùng trong hệ thống."""
 
@@ -21,7 +20,6 @@ class VaiTro:
 
     ALL = (NHAN_VIEN, THU_NGAN, KHACH_HANG, ADMIN)
 
-
 class KenhBan:
     """Hằng số kênh bán hàng trên hóa đơn."""
 
@@ -29,7 +27,6 @@ class KenhBan:
     ONLINE = "ONLINE"
 
     ALL = (TAI_QUAN, ONLINE)
-
 
 class TrangThaiHoaDon:
     """Hằng số trạng thái hóa đơn."""
@@ -41,7 +38,6 @@ class TrangThaiHoaDon:
 
     ALL = (NHAP, CHO_THANH_TOAN, DA_THANH_TOAN, HUY)
 
-
 class QuyDinh(db.Model):
     """Bảng quy định hệ thống (tỷ lệ % phí phục vụ và số loại món tối đa mỗi đơn)."""
 
@@ -52,10 +48,6 @@ class QuyDinh(db.Model):
     soMonToiDa = db.Column(db.Integer, nullable=False, default=10)
 
     hoa_dons = db.relationship("HoaDon", back_populates="quy_dinh", lazy="select")
-
-    def __repr__(self) -> str:
-        return f"<QuyDinh maQD={self.maQD} phi={self.phiPhucVu}% max={self.soMonToiDa}>"
-
 
 class NguoiDung(db.Model, UserMixin):
     """Lớp cha người dùng sử dụng Single-Table Inheritance trên cột vaiTro."""
@@ -99,17 +91,12 @@ class NguoiDung(db.Model, UserMixin):
             return False
         return check_password_hash(self.matKhau, raw_password)
 
-    def __repr__(self) -> str:
-        return f"<{self.__class__.__name__} maND={self.maND} user={self.tenDangNhap!r} role={self.vaiTro}>"
-
-
 class NhanVien(NguoiDung):
     """Nhân viên phục vụ / lập đơn tại quán."""
 
     __mapper_args__ = {
         "polymorphic_identity": VaiTro.NHAN_VIEN,
     }
-
 
 class ThuNgan(NguoiDung):
     """Nhân viên thu ngân thanh toán tại quán."""
@@ -118,7 +105,6 @@ class ThuNgan(NguoiDung):
         "polymorphic_identity": VaiTro.THU_NGAN,
     }
 
-
 class KhachHang(NguoiDung):
     """Khách hàng đặt món trực tuyến."""
 
@@ -126,14 +112,12 @@ class KhachHang(NguoiDung):
         "polymorphic_identity": VaiTro.KHACH_HANG,
     }
 
-
 class Admin(NguoiDung):
     """Quản trị viên hệ thống & quản lý kho."""
 
     __mapper_args__ = {
         "polymorphic_identity": VaiTro.ADMIN,
     }
-
 
 class DanhMuc(db.Model):
     """Danh mục nhóm thực đơn."""
@@ -145,10 +129,6 @@ class DanhMuc(db.Model):
 
     mon_ans = db.relationship("MonAn", back_populates="danh_muc", lazy="select")
 
-    def __repr__(self) -> str:
-        return f"<DanhMuc maDM={self.maDM} tenDM={self.tenDM!r}>"
-
-
 class MonAn(db.Model):
     """Món ăn / thức uống trong thực đơn (hỗ trợ xóa mềm qua cột active)."""
 
@@ -159,18 +139,10 @@ class MonAn(db.Model):
     donViTinh = db.Column(db.String(50), nullable=False)
     gia = db.Column(db.Numeric(12, 2), nullable=False)
     active = db.Column(db.Boolean, nullable=False, default=True)
-    maDM = db.Column(
-        db.Integer,
-        db.ForeignKey("danhmuc.maDM", onupdate="CASCADE", ondelete="RESTRICT"),
-        nullable=False,
-    )
+    maDM = db.Column(db.Integer, db.ForeignKey("danhmuc.maDM", onupdate="CASCADE", ondelete="RESTRICT"), nullable=False)
 
     danh_muc = db.relationship("DanhMuc", back_populates="mon_ans")
     chi_tiet_hoa_dons = db.relationship("ChiTietHoaDon", back_populates="mon_an", lazy="select")
-
-    def __repr__(self) -> str:
-        return f"<MonAn maMon={self.maMon} tenMon={self.tenMon!r} gia={self.gia}>"
-
 
 class HoaDon(db.Model):
     """Hóa đơn bán hàng (tại quán hoặc online)."""
@@ -191,26 +163,10 @@ class HoaDon(db.Model):
         index=True,
     )
     phiPhucVu = db.Column(db.Numeric(5, 2), nullable=False, default=Decimal("0.00"))
-    maQD = db.Column(
-        db.Integer,
-        db.ForeignKey("quydinh.maQD", onupdate="CASCADE", ondelete="SET NULL"),
-        nullable=True,
-    )
-    maNV = db.Column(
-        db.Integer,
-        db.ForeignKey("nguoidung.maND", onupdate="CASCADE", ondelete="RESTRICT"),
-        nullable=True,
-    )
-    maThuNgan = db.Column(
-        db.Integer,
-        db.ForeignKey("nguoidung.maND", onupdate="CASCADE", ondelete="RESTRICT"),
-        nullable=True,
-    )
-    maKH = db.Column(
-        db.Integer,
-        db.ForeignKey("nguoidung.maND", onupdate="CASCADE", ondelete="SET NULL"),
-        nullable=True,
-    )
+    maQD = db.Column(db.Integer, db.ForeignKey("quydinh.maQD", onupdate="CASCADE", ondelete="SET NULL"), nullable=True)
+    maNV = db.Column(db.Integer, db.ForeignKey("nguoidung.maND", onupdate="CASCADE", ondelete="RESTRICT"), nullable=True)
+    maThuNgan = db.Column(db.Integer, db.ForeignKey("nguoidung.maND", onupdate="CASCADE", ondelete="RESTRICT"), nullable=True)
+    maKH = db.Column(db.Integer, db.ForeignKey("nguoidung.maND", onupdate="CASCADE", ondelete="SET NULL"), nullable=True)
 
     quy_dinh = db.relationship("QuyDinh", back_populates="hoa_dons")
     nhan_vien = db.relationship("NguoiDung", foreign_keys=[maNV])
@@ -242,25 +198,13 @@ class HoaDon(db.Model):
 
         return dao.tinh_tong_thanh_toan(self.chi_tiets, self.phiPhucVu)
 
-    def __repr__(self) -> str:
-        return f"<HoaDon maHD={self.maHD} kenh={self.kenhBan} status={self.trangThai}>"
-
-
 class ChiTietHoaDon(db.Model):
     """Chi tiết từng món trong hóa đơn, chốt donGia tại thời điểm bán."""
 
     __tablename__ = "chitiethoadon"
 
-    maHD = db.Column(
-        db.Integer,
-        db.ForeignKey("hoadon.maHD", onupdate="CASCADE", ondelete="CASCADE"),
-        primary_key=True,
-    )
-    maMon = db.Column(
-        db.Integer,
-        db.ForeignKey("monan.maMon", onupdate="CASCADE", ondelete="RESTRICT"),
-        primary_key=True,
-    )
+    maHD = db.Column(db.Integer, db.ForeignKey("hoadon.maHD", onupdate="CASCADE", ondelete="CASCADE"), primary_key=True)
+    maMon = db.Column(db.Integer, db.ForeignKey("monan.maMon", onupdate="CASCADE", ondelete="RESTRICT"), primary_key=True)
     soLuong = db.Column(db.Integer, nullable=False)
     donGia = db.Column(db.Numeric(12, 2), nullable=False)
 
@@ -273,10 +217,6 @@ class ChiTietHoaDon(db.Model):
         from cafeshq import dao
 
         return dao.tinh_thanh_tien_dong(self.donGia, self.soLuong)
-
-    def __repr__(self) -> str:
-        return f"<ChiTietHoaDon maHD={self.maHD} maMon={self.maMon} sl={self.soLuong} gia={self.donGia}>"
-
 
 class NguyenLieu(db.Model):
     """Nguyên liệu tồn kho."""
@@ -300,10 +240,6 @@ class NguyenLieu(db.Model):
         """Chỉ cảnh báo khi tồn kho nhỏ hơn hẳn (<) mức tồn tối thiểu."""
         return Decimal(str(self.soLuongTon)) < Decimal(str(self.mucTonToiThieu))
 
-    def __repr__(self) -> str:
-        return f"<NguyenLieu maNL={self.maNL} tenNL={self.tenNL!r} ton={self.soLuongTon}>"
-
-
 class PhieuNhapKho(db.Model):
     """Phiếu nhập kho nguyên liệu (do ADMIN lập)."""
 
@@ -311,11 +247,7 @@ class PhieuNhapKho(db.Model):
 
     maPhieu = db.Column(db.Integer, primary_key=True, autoincrement=True)
     ngayNhap = db.Column(db.DateTime, nullable=False, default=datetime.now)
-    maNguoiLap = db.Column(
-        db.Integer,
-        db.ForeignKey("nguoidung.maND", onupdate="CASCADE", ondelete="RESTRICT"),
-        nullable=False,
-    )
+    maNguoiLap = db.Column(db.Integer, db.ForeignKey("nguoidung.maND", onupdate="CASCADE", ondelete="RESTRICT"), nullable=False)
 
     nguoi_lap = db.relationship("NguoiDung", foreign_keys=[maNguoiLap])
     chi_tiets = db.relationship(
@@ -333,25 +265,13 @@ class PhieuNhapKho(db.Model):
             total += Decimal(str(ct.soLuong)) * Decimal(str(ct.donGiaNhap))
         return total.quantize(Decimal("1"), rounding="ROUND_HALF_UP")
 
-    def __repr__(self) -> str:
-        return f"<PhieuNhapKho maPhieu={self.maPhieu} maNguoiLap={self.maNguoiLap}>"
-
-
 class ChiTietPhieuNhap(db.Model):
     """Chi tiết nguyên liệu trong phiếu nhập kho."""
 
     __tablename__ = "chitietphieunhap"
 
-    maPhieu = db.Column(
-        db.Integer,
-        db.ForeignKey("phieunhapkho.maPhieu", onupdate="CASCADE", ondelete="CASCADE"),
-        primary_key=True,
-    )
-    maNL = db.Column(
-        db.Integer,
-        db.ForeignKey("nguyenlieu.maNL", onupdate="CASCADE", ondelete="RESTRICT"),
-        primary_key=True,
-    )
+    maPhieu = db.Column(db.Integer, db.ForeignKey("phieunhapkho.maPhieu", onupdate="CASCADE", ondelete="CASCADE"), primary_key=True)
+    maNL = db.Column(db.Integer, db.ForeignKey("nguyenlieu.maNL", onupdate="CASCADE", ondelete="RESTRICT"), primary_key=True)
     soLuong = db.Column(db.Numeric(12, 3), nullable=False)
     donGiaNhap = db.Column(db.Numeric(12, 2), nullable=False, default=Decimal("0.00"))
     donViNhap = db.Column(db.String(50), nullable=False)
@@ -366,5 +286,3 @@ class ChiTietPhieuNhap(db.Model):
             Decimal("1"), rounding="ROUND_HALF_UP"
         )
 
-    def __repr__(self) -> str:
-        return f"<ChiTietPhieuNhap maPhieu={self.maPhieu} maNL={self.maNL} sl={self.soLuong}>"

@@ -8,7 +8,6 @@ Ghi chú CSRF:
 
 from __future__ import annotations
 
-import re
 from typing import Any
 
 from flask import abort, flash, jsonify, redirect, request, url_for
@@ -27,7 +26,6 @@ from cafeshq import dao
 from cafeshq.decorators import is_safe_next_url
 from cafeshq.models import NguoiDung, NguyenLieu, VaiTro
 
-LINE_FIELD_PATTERN = re.compile(r"^lines-(\d{1,4})-(maNL|soLuong|donGiaNhap)$")
 MAX_LINES_PER_PHIEU = 200
 
 
@@ -169,12 +167,13 @@ class KhoView(AdminOnlyMixin, BaseView):
         ), 201
 
     @staticmethod
-    def _parse_lines(form) -> list[dict[str, Any]]:
-        buckets: dict[int, dict[str, Any]] = {}
+    def _parse_lines(form):
+        buckets = {}
+        allowed = {"maNL", "soLuong", "donGiaNhap"}
         for key in form.keys():
-            match = LINE_FIELD_PATTERN.match(key)
-            if match:
-                buckets.setdefault(int(match.group(1)), {})[match.group(2)] = form.get(key)
+            parts = key.split("-")
+            if len(parts) == 3 and parts[0] == "lines" and parts[1].isdigit() and parts[2] in allowed:
+                buckets.setdefault(int(parts[1]), {})[parts[2]] = form.get(key)
         return [buckets[i] for i in sorted(buckets)]
 
     @staticmethod
@@ -275,7 +274,6 @@ class AccountAdminView(SecureModelViewMixin, AdminOnlyMixin, ModelView):
     column_list = (
         "maND",
         "tenDangNhap",
-        "matKhau",
         "email",
         "soDienThoai",
         "vaiTro",
