@@ -7,6 +7,7 @@ from flask import Flask
 from flask_login import LoginManager
 from flask_mail import Mail
 from flask_sqlalchemy import SQLAlchemy
+from cafeapp import index, admin
 
 from cafeapp import config_local
 from cafeapp.config_local import BASE_DIR, PROJECT_ROOT, build_mysql_uri, get_configured_db_name
