@@ -20,7 +20,17 @@ from wtforms.validators import ValidationError
 
 from cafeapp import app, dao, db
 from cafeapp.decorators import is_safe_next_url
-from cafeapp.models import ANH_MAC_DINH, DanhMuc, MonAn, NguoiDung, NguyenLieu, QuyDinh, VaiTro
+from cafeapp.models import (
+    ANH_MAC_DINH,
+    DanhMuc,
+    HoaDon,
+    MonAn,
+    NguoiDung,
+    NguyenLieu,
+    PhieuNhapKho,
+    QuyDinh,
+    VaiTro,
+)
 
 MAX_LINES_PER_PHIEU = 200
 
@@ -566,9 +576,34 @@ class AccountAdminView(SecureModelViewMixin, AdminOnlyMixin, ModelView):
         return model
 
     def on_model_change(self, form, model, is_created):
+        from sqlalchemy import func, inspect as sa_inspect, or_, select
+
         model.tenDangNhap = (model.tenDangNhap or "").strip()
         if not model.tenDangNhap:
             raise ValidationError("Tên đăng nhập không được để trống.")
+
+        if not is_created and model.maND is not None:
+            role_hist = sa_inspect(model).attrs.vaiTro.history
+            if role_hist.deleted and role_hist.deleted[0] != model.vaiTro:
+                with self.session.no_autoflush:
+                    hd_refs = self.session.scalar(
+                        select(func.count(HoaDon.maHD)).where(
+                            or_(
+                                HoaDon.maNV == model.maND,
+                                HoaDon.maThuNgan == model.maND,
+                                HoaDon.maKH == model.maND,
+                            )
+                        )
+                    ) or 0
+                    pn_refs = self.session.scalar(
+                        select(func.count(PhieuNhapKho.maPhieu)).where(
+                            PhieuNhapKho.maNguoiLap == model.maND
+                        )
+                    ) or 0
+                if (hd_refs + pn_refs) > 0:
+                    raise ValidationError(
+                        "Không thể thay đổi vai trò của người dùng đã phát sinh hóa đơn hoặc phiếu nhập."
+                    )
 
         model.email = (model.email or "").strip() or None
         model.soDienThoai = (model.soDienThoai or "").strip() or None

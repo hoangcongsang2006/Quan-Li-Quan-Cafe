@@ -26,6 +26,7 @@ app.secret_key = config_local.SECRET_KEY
 app.config.update(
     SECRET_KEY=config_local.SECRET_KEY,
     SQLALCHEMY_DATABASE_URI=config_local.build_mysql_uri(include_db=True),
+    SQLALCHEMY_ENGINE_OPTIONS={"pool_pre_ping": True, "pool_recycle": 280},
     SQLALCHEMY_TRACK_MODIFICATIONS=False,
     TEMPLATES_AUTO_RELOAD=True,
     SEND_FILE_MAX_AGE_DEFAULT=0,

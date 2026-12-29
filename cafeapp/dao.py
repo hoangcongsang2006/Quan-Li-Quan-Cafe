@@ -33,6 +33,13 @@ from cafeapp.models import (
 
 DB_NAME_PATTERN = re.compile(r"^[A-Za-z0-9_]+$")
 EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+_LEADING_SQL_COMMENTS_RE = re.compile(
+    r"^(?:\s|--[^\n]*(?:\n|$)|#[^\n]*(?:\n|$)|/\*[\s\S]*?\*/)+",
+)
+_TIDB_UNSUPPORTED_DDL_RE = re.compile(
+    r"^(?:CREATE|DROP)\s+(?:DEFINER\s*=\s*\S+\s+)?(?:PROCEDURE|TRIGGER|FUNCTION)\b",
+    flags=re.IGNORECASE,
+)
 
 ROLE_CLASS_MAP = {
     VaiTro.ADMIN: Admin,
@@ -210,14 +217,38 @@ def validate_db_name(db_name: str) -> str:
     return cleaned
 
 
+def is_tidb_unsupported_statement(stmt: str) -> bool:
+    """Kiểm tra câu lệnh DDL không được TiDB hỗ trợ (PROCEDURE / TRIGGER / FUNCTION)."""
+    cleaned = _LEADING_SQL_COMMENTS_RE.sub("", stmt or "")
+    return bool(_TIDB_UNSUPPORTED_DDL_RE.match(cleaned))
+
+
+def is_tidb_connection(connection) -> bool:
+    """Phát hiện kết nối hiện tại có phải TiDB hay không qua SELECT VERSION()."""
+    try:
+        version = connection.exec_driver_sql("SELECT VERSION()").scalar()
+        return "tidb" in str(version or "").lower()
+    except Exception:
+        return False
+
+
 def run_sql_file(sql_path: str | Path, connection) -> int:
-    """Đọc file SQL, tách lệnh theo DELIMITER và thực thi tuần tự trên connection."""
+    """Đọc file SQL, tách lệnh theo DELIMITER và thực thi tuần tự trên connection.
+
+    Nếu kết nối đích là TiDB (không hỗ trợ Stored Procedure / Trigger / Function),
+    tự động bỏ qua các câu lệnh DDL tương ứng để khởi tạo bảng thành công.
+    """
     path = Path(sql_path)
     sql_content = path.read_text(encoding="utf-8")
     statements = split_sql_script(sql_content)
+    skip_routines = is_tidb_connection(connection)
+    executed = 0
     for stmt in statements:
+        if skip_routines and is_tidb_unsupported_statement(stmt):
+            continue
         connection.exec_driver_sql(stmt)
-    return len(statements)
+        executed += 1
+    return executed
 
 
 def init_database(
