@@ -1,17 +1,18 @@
 {% extends 'layout/base.html' %}
 {% block title %}Tạo phiếu nhập - CAFE SHQ{% endblock %}
 {% block body_class %}bg-cream{% endblock %}
-{% block extra_css %}<link href="{{ url_for('static', filename='css/kho.css') }}" rel="stylesheet">{% endblock %}
+{% block extra_css %}<link href="{{ url_for('static', filename='css/kho.css', v=7) }}" rel="stylesheet">{% endblock %}
 {% block content %}
 <div class="container kho-page py-3">
   <ul class="kho-tabs no-print">
     <li><a href="{{ url_for('kho.index') }}" class="{% if active_tab == 'kho' %}active{% endif %}">Danh sách tồn kho</a></li>
     <li><a href="{{ url_for('kho.tao_phieu_nhap') }}" class="{% if active_tab == 'phieu' %}active{% endif %}">Tạo phiếu nhập</a></li>
+    <li><a href="{{ url_for('thongke.index') }}">Thống kê doanh thu</a></li>
+    <li><a href="{{ url_for('monan.index_view') }}">Quản trị thực đơn &amp; hệ thống</a></li>
   </ul>
 
-  <div class="row g-4">
-    <!-- Cột trái: chọn mặt hàng -->
-    <div class="col-lg-6 no-print">
+  <div class="row g-4 no-print">
+    <div class="col-lg-6">
       <h2 class="section-title mb-3">Chọn mặt hàng nhập</h2>
       <div class="kho-search mb-2">
         <i class="bi bi-search"></i>
@@ -31,9 +32,8 @@
       </div>
     </div>
 
-    <!-- Cột phải: chi tiết phiếu nhập -->
     <div class="col-lg-6">
-      <form method="post" action="{{ url_for('kho.tao_phieu_nhap') }}" id="phieuForm" class="print-area" novalidate>
+      <form method="post" action="{{ url_for('kho.tao_phieu_nhap') }}" id="phieuForm" data-user="{{ current_user.tenDangNhap if current_user.is_authenticated else '' }}" novalidate>
         <div class="d-flex justify-content-between align-items-end mb-3 flex-wrap gap-2">
           <h2 class="section-title mb-0">Chi tiết phiếu nhập</h2>
           <div class="d-flex align-items-center gap-2 ngay-nhap-group">
@@ -41,6 +41,8 @@
             <input type="date" id="ngayNhap" name="ngayNhap" class="form-control form-control-sm" value="{{ ngay_nhap }}" max="{{ max_ngay }}" required>
           </div>
         </div>
+
+        <div class="alert alert-danger py-2 d-none" id="phieuAlert" role="alert"></div>
 
         <div class="phieu-box">
           <div id="phieuLines" class="phieu-lines"></div>
@@ -51,7 +53,7 @@
         </div>
         <div id="hiddenLines"></div>
 
-        <div class="row g-2 mt-3 no-print">
+        <div class="row g-2 mt-3">
           <div class="col-6">
             <button type="button" class="btn btn-outline-cafe w-100 btn-print" id="btnPrint">
               <i class="bi bi-printer me-1"></i> In phiếu
@@ -64,9 +66,10 @@
       </form>
     </div>
   </div>
+
+  <div id="printPreviewSheet" class="print-sheet"></div>
 </div>
 
-<!-- Dữ liệu dòng đã nhập (khi server báo lỗi, hiển thị lại) -->
 <script type="application/json" id="prefillData">{{ prefill|tojson }}</script>
 <template id="lineTemplate">
   <div class="phieu-line" data-ma="">
@@ -76,16 +79,31 @@
     </div>
     <div class="phieu-line-inputs">
       <label class="line-label">SL:</label>
-      <input type="number" class="form-control form-control-sm line-qty" min="0.001" step="0.001" required aria-label="Số lượng">
-      <label class="line-label">Giá:</label>
-      <input type="number" class="form-control form-control-sm line-price" min="0" step="1" placeholder="0" aria-label="Đơn giá nhập">
+      <input type="number" class="form-control form-control-sm line-qty" min="1" step="1" required aria-label="Số lượng">
       <button type="button" class="btn btn-icon btn-danger-outline line-remove no-print" title="Xóa dòng" aria-label="Xóa dòng"><i class="bi bi-trash"></i></button>
     </div>
   </div>
 </template>
 
-<!-- Modal tạo mới mặt hàng -->
-<div class="modal fade" id="createNlModal" tabindex="-1" aria-labelledby="createNlLabel" aria-hidden="true">
+<div class="modal fade no-print" id="printModal" tabindex="-1" aria-labelledby="printModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title h5 brand-heading" id="printModalLabel"><i class="bi bi-printer me-2"></i>Xem trước phiếu nhập kho</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+      </div>
+      <div class="modal-body p-4" id="printModalBody"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-cafe" data-bs-dismiss="modal">Đóng</button>
+        <button type="button" class="btn btn-cafe" id="btnModalPrintNow"><i class="bi bi-file-earmark-pdf me-1"></i>Tải xuống PDF</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<form method="post" action="{{ url_for('kho.xuat_phieu_nhap_pdf') }}" id="pdfExportForm" class="d-none"></form>
+
+<div class="modal fade no-print" id="createNlModal" tabindex="-1" aria-labelledby="createNlLabel" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
     <form class="modal-content" id="createNlForm" data-url="{{ url_for('kho.tao_nguyen_lieu') }}" novalidate>
       <div class="modal-header">
@@ -104,7 +122,7 @@
         </div>
         <div class="mb-1">
           <label class="form-label" for="newMin">Mức tồn tối thiểu</label>
-          <input type="number" class="form-control" id="newMin" min="0" step="0.001" value="5" required>
+          <input type="number" class="form-control" id="newMin" min="0" step="1" value="5" required>
         </div>
       </div>
       <div class="modal-footer">
@@ -115,4 +133,4 @@
   </div>
 </div>
 {% endblock %}
-{% block extra_js %}<script src="{{ url_for('static', filename='js/kho.js') }}"></script>{% endblock %}
+{% block extra_js %}<script src="{{ url_for('static', filename='js/kho.js', v=7) }}"></script>{% endblock %}

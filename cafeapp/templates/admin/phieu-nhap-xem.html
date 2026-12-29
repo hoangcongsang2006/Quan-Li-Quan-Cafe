@@ -1,7 +1,7 @@
 {% extends 'layout/base.html' %}
 {% block title %}Phiếu nhập #{{ phieu.maPhieu }} - CAFE SHQ{% endblock %}
 {% block body_class %}bg-cream{% endblock %}
-{% block extra_css %}<link href="{{ url_for('static', filename='css/kho.css') }}" rel="stylesheet">{% endblock %}
+{% block extra_css %}<link href="{{ url_for('static', filename='css/kho.css', v=7) }}" rel="stylesheet">{% endblock %}
 {% block content %}
 <div class="container kho-page py-3">
   <ul class="kho-tabs no-print">
@@ -29,8 +29,6 @@
             <th>Tên nguyên liệu</th>
             <th>Đơn vị</th>
             <th class="text-end">Số lượng</th>
-            <th class="text-end">Đơn giá nhập</th>
-            <th class="text-end">Thành tiền</th>
           </tr>
         </thead>
         <tbody>
@@ -40,26 +38,28 @@
             <td class="fw-semibold">{{ ct.nguyen_lieu.tenNL }}</td>
             <td class="text-cafe-muted">{{ ct.donViNhap }}</td>
             <td class="text-end">{{ ct.soLuong|qty }}</td>
-            <td class="text-end">{{ ct.donGiaNhap|vnd }}</td>
-            <td class="text-end">{{ ct.thanh_tien|vnd }}</td>
           </tr>
           {% endfor %}
         </tbody>
-        <tfoot>
-          <tr>
-            <th colspan="5" class="text-end">Tổng giá trị nhập</th>
-            <th class="text-end">{{ phieu.tong_tien_nhap|vnd }}</th>
-          </tr>
-        </tfoot>
       </table>
+    </div>
+
+    <div class="print-only" style="justify-content:space-around;margin-top:44px;text-align:center;">
+      <div>
+        <strong>Người giao hàng</strong>
+        <div class="small text-muted">(Ký, ghi rõ họ tên)</div>
+      </div>
+      <div>
+        <strong>Người lập phiếu</strong>
+        <div class="small text-muted">{{ phieu.nguoi_lap.tenDangNhap if phieu.nguoi_lap else '' }}</div>
+      </div>
     </div>
   </div>
 
   <div class="d-flex flex-wrap gap-2 mt-3 no-print">
     <a href="{{ url_for('kho.index') }}" class="btn btn-outline-cafe"><i class="bi bi-arrow-left me-1"></i>Về danh sách tồn kho</a>
-    <button type="button" class="btn btn-outline-cafe" id="btnPrint"><i class="bi bi-printer me-1"></i>In phiếu</button>
     <a href="{{ url_for('kho.tao_phieu_nhap') }}" class="btn btn-cafe ms-auto"><i class="bi bi-plus-lg me-1"></i>Tạo phiếu mới</a>
   </div>
 </div>
 {% endblock %}
-{% block extra_js %}<script src="{{ url_for('static', filename='js/kho.js') }}"></script>{% endblock %}
+{% block extra_js %}<script src="{{ url_for('static', filename='js/kho.js', v=6) }}"></script>{% endblock %}
