@@ -1,0 +1,169 @@
+{
+  "quydinh": {
+    "phiPhucVu": "5.00",
+    "soMonToiDa": 10
+  },
+  "nguoidung": [
+    {
+      "tenDangNhap": "admin",
+      "matKhau": "Admin@123",
+      "email": "admin@cafezq.local",
+      "vaiTro": "ADMIN",
+      "soDienThoai": "0901000001",
+      "active": 1
+    },
+    {
+      "tenDangNhap": "nhanvien",
+      "matKhau": "NhanVien@123",
+      "email": "nhanvien@cafezq.local",
+      "vaiTro": "NHAN_VIEN",
+      "soDienThoai": "0901000002",
+      "active": 1
+    },
+    {
+      "tenDangNhap": "thungan",
+      "matKhau": "ThuNgan@123",
+      "email": "thungan@cafezq.local",
+      "vaiTro": "THU_NGAN",
+      "soDienThoai": "0901000003",
+      "active": 1
+    },
+    {
+      "tenDangNhap": "khachhang",
+      "matKhau": "KhachHang@123",
+      "email": "khachhang@cafezq.local",
+      "vaiTro": "KHACH_HANG",
+      "soDienThoai": "0901000004",
+      "active": 1
+    }
+  ],
+  "danhmuc": [
+    { "tenDM": "Cà phê truyền thống" },
+    { "tenDM": "Trà & Đá xay" },
+    { "tenDM": "Bánh ngọt & Đồ ăn nhẹ" }
+  ],
+  "monan": [
+    {
+      "tenMon": "Cà phê sữa",
+      "donViTinh": "Ly",
+      "gia": "25000.00",
+      "danhMuc": "Cà phê truyền thống",
+      "hinhAnh": "https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=600&q=80",
+      "active": 1
+    },
+    {
+      "tenMon": "Cà phê đen đá",
+      "donViTinh": "Ly",
+      "gia": "20000.00",
+      "danhMuc": "Cà phê truyền thống",
+      "hinhAnh": "https://images.unsplash.com/photo-1499961024600-ad094db305cc?auto=format&fit=crop&w=600&q=80",
+      "active": 1
+    },
+    {
+      "tenMon": "Bạc xỉu",
+      "donViTinh": "Ly",
+      "gia": "29000.00",
+      "danhMuc": "Cà phê truyền thống",
+      "hinhAnh": "https://images.unsplash.com/photo-1517701550927-30cf4ba1dba5?auto=format&fit=crop&w=600&q=80",
+      "active": 1
+    },
+    {
+      "tenMon": "Cold Brew Cam Sả",
+      "donViTinh": "Ly",
+      "gia": "42000.00",
+      "danhMuc": "Cà phê truyền thống",
+      "hinhAnh": "https://images.unsplash.com/photo-1556679343-c7306c1976bc?auto=format&fit=crop&w=600&q=80",
+      "active": 1
+    },
+    {
+      "tenMon": "Matcha đá xay",
+      "donViTinh": "Ly",
+      "gia": "45000.00",
+      "danhMuc": "Trà & Đá xay",
+      "hinhAnh": "https://images.unsplash.com/photo-1515823064-d6e0c04616a7?auto=format&fit=crop&w=600&q=80",
+      "active": 1
+    },
+    {
+      "tenMon": "Trà đào cam sả",
+      "donViTinh": "Ly",
+      "gia": "35000.00",
+      "danhMuc": "Trà & Đá xay",
+      "hinhAnh": "https://images.unsplash.com/photo-1499638673689-79a0b5115d87?auto=format&fit=crop&w=600&q=80",
+      "active": 1
+    },
+    {
+      "tenMon": "Cacao sữa nóng",
+      "donViTinh": "Ly",
+      "gia": "35000.00",
+      "danhMuc": "Trà & Đá xay",
+      "hinhAnh": "https://images.unsplash.com/photo-1542990253-0d0f5be5f0ed?auto=format&fit=crop&w=600&q=80",
+      "active": 1
+    },
+    {
+      "tenMon": "Bánh Croissant Bơ",
+      "donViTinh": "Cái",
+      "gia": "32000.00",
+      "danhMuc": "Bánh ngọt & Đồ ăn nhẹ",
+      "hinhAnh": "https://images.unsplash.com/photo-1555507036-ab1f4038808a?auto=format&fit=crop&w=600&q=80",
+      "active": 1
+    },
+    {
+      "tenMon": "Bánh Tiramisu",
+      "donViTinh": "Phần",
+      "gia": "39000.00",
+      "danhMuc": "Bánh ngọt & Đồ ăn nhẹ",
+      "hinhAnh": "https://images.unsplash.com/photo-1571877227200-a0d98ea607e9?auto=format&fit=crop&w=600&q=80",
+      "active": 1
+    }
+  ],
+  "nguyenlieu": [
+    {
+      "tenNL": "Hạt Cafe Robusta",
+      "donVi": "kg",
+      "soLuongTon": "26.500",
+      "mucTonToiThieu": "5.000"
+    },
+    {
+      "tenNL": "Hạt Cafe Arabica",
+      "donVi": "kg",
+      "soLuongTon": "10.000",
+      "mucTonToiThieu": "5.000"
+    },
+    {
+      "tenNL": "Sữa Đặc Ngôi Sao",
+      "donVi": "Lon",
+      "soLuongTon": "48.000",
+      "mucTonToiThieu": "5.000"
+    },
+    {
+      "tenNL": "Sữa Tươi Thanh Trùng",
+      "donVi": "Hộp 1L",
+      "soLuongTon": "24.000",
+      "mucTonToiThieu": "5.000"
+    },
+    {
+      "tenNL": "Đường Cát Trắng",
+      "donVi": "kg",
+      "soLuongTon": "50.000",
+      "mucTonToiThieu": "5.000"
+    },
+    {
+      "tenNL": "Trà Đen Túi Lọc",
+      "donVi": "Gói",
+      "soLuongTon": "30.000",
+      "mucTonToiThieu": "5.000"
+    },
+    {
+      "tenNL": "Bột Cacao Nguyên Chất",
+      "donVi": "kg",
+      "soLuongTon": "5.000",
+      "mucTonToiThieu": "8.000"
+    },
+    {
+      "tenNL": "Syrup Đào",
+      "donVi": "Chai 750ml",
+      "soLuongTon": "12.000",
+      "mucTonToiThieu": "5.000"
+    }
+  ]
+}

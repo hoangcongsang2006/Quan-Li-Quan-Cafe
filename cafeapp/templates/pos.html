@@ -1,0 +1,317 @@
+{% extends 'layout/base.html' %}
+{% block title %}Bán hàng tại quán (POS) - CAFE SHQ{% endblock %}
+{% block body_class %}bg-cream{% endblock %}
+{% block extra_css %}<link href="{{ url_for('static', filename='css/cart.css') }}" rel="stylesheet">{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+      <h1 class="h3 brand-heading mb-1"><i class="bi bi-shop me-2"></i>Bán hàng tại quán (POS)</h1>
+      <p class="small text-cafe-muted mb-0">
+        Quy định hiện hành: Tối đa <strong>{{ so_mon_toi_da }}</strong> loại món/hóa đơn &bull; Phí phục vụ: <strong>{{ ty_le_phi|pct }}%</strong>
+      </p>
+    </div>
+    <a href="{{ url_for('cashier') }}" class="btn btn-outline-cafe btn-sm">
+      <i class="bi bi-cash-coin me-1"></i>Quầy Thu ngân ({{ don_cho_tt|length }} đơn chờ)
+    </a>
+  </div>
+
+  {% if current_user.vaiTro == VaiTro.THU_NGAN %}
+    <div class="alert alert-info py-2">
+      Tài khoản <strong>Thu ngân</strong> chỉ xem thực đơn POS. Để thu tiền các đơn đang chờ, vui lòng chuyển sang <a href="{{ url_for('cashier') }}" class="fw-semibold">màn hình Thu ngân</a>.
+    </div>
+  {% endif %}
+
+  <div id="posAlert" class="alert d-none" role="alert"></div>
+
+  <div class="row g-4">
+    <!-- Cột trái: Danh sách món ăn có ảnh -->
+    <div class="col-lg-7">
+      <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+        <ul class="nav menu-tabs" id="posTabs">
+          <li class="nav-item"><button type="button" class="nav-link active" data-dm="all">Tất cả</button></li>
+          {% for dm in danh_mucs %}
+          <li class="nav-item"><button type="button" class="nav-link" data-dm="{{ dm.maDM }}">{{ dm.tenDM }}</button></li>
+          {% endfor %}
+        </ul>
+        <div class="menu-search">
+          <i class="bi bi-search"></i>
+          <input type="search" id="posSearch" class="form-control form-control-sm" placeholder="Tìm nhanh tên món...">
+        </div>
+      </div>
+
+      <div class="row g-3" id="posGrid">
+        {% for mon in mon_ans %}
+        <div class="col-6 col-md-4 pos-card-col" data-dm="{{ mon.maDM }}" data-name="{{ mon.tenMon|lower }}">
+          <div class="menu-card h-100 pos-item-card"
+               data-id="{{ mon.maMon }}"
+               data-ten="{{ mon.tenMon }}"
+               data-donvi="{{ mon.donViTinh }}"
+               data-gia="{{ mon.gia }}">
+            <img
+              src="{{ mon.anh_hien_thi }}"
+              alt="{{ mon.tenMon }}"
+              class="pos-item-thumb"
+              loading="lazy"
+              data-fallback="{{ url_for('static', filename=mon.anh_du_phong_static) }}"
+              onerror="if (this.dataset.fallback && this.src !== this.dataset.fallback) { this.src = this.dataset.fallback; }"
+            >
+            <div class="p-2 d-flex flex-column flex-grow-1">
+              <div class="fw-bold small">{{ mon.tenMon }}</div>
+              <div class="d-flex justify-content-between align-items-center mt-auto pt-1">
+                <span class="menu-price small">{{ mon.gia|vnd }}</span>
+                <span class="text-cafe-muted" style="font-size:.75rem;">/{{ mon.donViTinh }}</span>
+              </div>
+              {% if current_user.vaiTro in [VaiTro.NHAN_VIEN, VaiTro.ADMIN] %}
+              <button type="button" class="btn btn-cafe btn-sm w-100 mt-2 js-pos-add">
+                <i class="bi bi-plus-lg"></i> Chọn món
+              </button>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Cột phải: Phiếu gọi món tại quán -->
+    <div class="col-lg-5">
+      <div class="cafe-card p-3">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h2 class="h5 brand-heading mb-0">Phiếu gọi món tại quán</h2>
+          <span class="badge text-bg-secondary" id="posCountBadge">0 / {{ so_mon_toi_da }} món</span>
+        </div>
+
+        {% if current_user.vaiTro == VaiTro.ADMIN and nhan_viens %}
+        <div class="mb-3">
+          <label for="posMaNV" class="form-label small mb-1">Nhân viên phục vụ đứng đơn</label>
+          <select id="posMaNV" class="form-select form-select-sm">
+            {% for nv in nhan_viens %}
+            <option value="{{ nv.maND }}">{{ nv.tenDangNhap }} (#{{ nv.maND }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        {% endif %}
+
+        <div class="table-responsive">
+          <table class="table table-sm align-middle mb-2">
+            <thead class="table-light">
+              <tr>
+                <th>Món</th>
+                <th class="text-center" style="width:105px;">SL</th>
+                <th class="text-end">Thành tiền</th>
+                <th style="width:32px;"></th>
+              </tr>
+            </thead>
+            <tbody id="posLines">
+              <tr id="posEmptyRow">
+                <td colspan="4" class="text-center text-cafe-muted py-4">Chưa chọn món nào.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="p-3 rounded mb-3" style="background: var(--cafe-cream-light); border: 1px solid var(--cafe-border);">
+          <div class="d-flex justify-content-between small mb-1">
+            <span>Tạm tính:</span>
+            <strong id="posSub">0đ</strong>
+          </div>
+          <div class="d-flex justify-content-between small mb-2">
+            <span>Phí phục vụ ({{ ty_le_phi|pct }}%):</span>
+            <strong id="posFee">0đ</strong>
+          </div>
+          <div class="d-flex justify-content-between fs-5 fw-bold" style="color: var(--cafe-red);">
+            <span>Tổng thanh toán:</span>
+            <span id="posTotal">0đ</span>
+          </div>
+        </div>
+
+        {% if current_user.vaiTro in [VaiTro.NHAN_VIEN, VaiTro.ADMIN] %}
+        <div class="d-flex gap-2">
+          <button type="button" class="btn btn-outline-cafe w-50" id="btnPosClear">Làm mới</button>
+          <button type="button" class="btn btn-confirm w-50 py-2" id="btnPosSubmit">
+            <i class="bi bi-send-check me-1"></i>Lập &amp; Gửi đơn
+          </button>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  "use strict";
+  var MAX_ITEMS = {{ so_mon_toi_da }};
+  var FEE_PCT = Number("{{ ty_le_phi }}");
+  var CREATE_URL = "{{ url_for('api_pos_create_order') }}";
+  var cart = [];
+
+  var linesEl = document.getElementById("posLines");
+  var badgeEl = document.getElementById("posCountBadge");
+  var subEl = document.getElementById("posSub");
+  var feeEl = document.getElementById("posFee");
+  var totalEl = document.getElementById("posTotal");
+  var alertEl = document.getElementById("posAlert");
+
+  function showAlert(msg, type) {
+    alertEl.className = "alert alert-" + (type || "danger") + " py-2";
+    alertEl.textContent = msg;
+  }
+
+  function hideAlert() {
+    alertEl.className = "alert d-none";
+  }
+
+  function formatVnd(n) {
+    return Math.round(n).toLocaleString("en-US") + "đ";
+  }
+
+  function render() {
+    badgeEl.textContent = cart.length + " / " + MAX_ITEMS + " món";
+    if (cart.length === 0) {
+      linesEl.innerHTML = '<tr><td colspan="4" class="text-center text-cafe-muted py-4">Chưa chọn món nào.</td></tr>';
+      subEl.textContent = "0đ";
+      feeEl.textContent = "0đ";
+      totalEl.textContent = "0đ";
+      return;
+    }
+
+    var sub = 0;
+    linesEl.innerHTML = "";
+    cart.forEach(function (item, idx) {
+      var lineTotal = item.gia * item.soLuong;
+      sub += lineTotal;
+      var tr = document.createElement("tr");
+      tr.innerHTML =
+        '<td><div class="fw-semibold small"></div><div class="text-cafe-muted" style="font-size:.75rem;"></div></td>' +
+        '<td class="text-center"><div class="qty-stepper justify-content-center">' +
+        '<button type="button" class="qty-btn js-dec">-</button>' +
+        '<span class="qty-value">' + item.soLuong + '</span>' +
+        '<button type="button" class="qty-btn js-inc">+</button></div></td>' +
+        '<td class="text-end fw-semibold small">' + formatVnd(lineTotal) + '</td>' +
+        '<td class="text-end"><button type="button" class="btn-trash js-del" aria-label="Xóa"><i class="bi bi-x-lg"></i></button></td>';
+      tr.querySelector(".fw-semibold").textContent = item.tenMon;
+      tr.querySelector(".text-cafe-muted").textContent = formatVnd(item.gia) + " / " + item.donVi;
+      tr.querySelector(".js-dec").addEventListener("click", function () {
+        if (item.soLuong > 1) { item.soLuong -= 1; } else { cart.splice(idx, 1); }
+        render();
+      });
+      tr.querySelector(".js-inc").addEventListener("click", function () {
+        if (item.soLuong < 99) { item.soLuong += 1; render(); }
+      });
+      tr.querySelector(".js-del").addEventListener("click", function () {
+        cart.splice(idx, 1);
+        render();
+      });
+      linesEl.appendChild(tr);
+    });
+
+    var fee = Math.round((sub * FEE_PCT) / 100);
+    subEl.textContent = formatVnd(sub);
+    feeEl.textContent = formatVnd(fee);
+    totalEl.textContent = formatVnd(sub + fee);
+  }
+
+  document.querySelectorAll(".js-pos-add").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      hideAlert();
+      var card = btn.closest(".pos-item-card");
+      var maMon = Number(card.dataset.id);
+      var existing = cart.find(function (x) { return x.maMon === maMon; });
+      if (existing) {
+        if (existing.soLuong >= 99) {
+          showAlert("Số lượng mỗi món tối đa là 99.", "warning");
+          return;
+        }
+        existing.soLuong += 1;
+      } else {
+        if (cart.length >= MAX_ITEMS) {
+          showAlert("Mỗi hóa đơn chỉ được tối đa " + MAX_ITEMS + " món theo quy định.", "danger");
+          return;
+        }
+        cart.push({
+          maMon: maMon,
+          tenMon: card.dataset.ten,
+          donVi: card.dataset.donvi,
+          gia: Number(card.dataset.gia),
+          soLuong: 1
+        });
+      }
+      render();
+    });
+  });
+
+  var clearBtn = document.getElementById("btnPosClear");
+  if (clearBtn) {
+    clearBtn.addEventListener("click", function () {
+      cart = [];
+      hideAlert();
+      render();
+    });
+  }
+
+  var submitBtn = document.getElementById("btnPosSubmit");
+  if (submitBtn) {
+    submitBtn.addEventListener("click", function () {
+      hideAlert();
+      if (cart.length === 0) {
+        showAlert("Vui lòng chọn ít nhất 1 món trước khi lập đơn.", "warning");
+        return;
+      }
+      var nvSel = document.getElementById("posMaNV");
+      var payload = {
+        items: cart.map(function (c) { return { maMon: c.maMon, soLuong: c.soLuong }; }),
+        maNV: nvSel ? nvSel.value : null
+      };
+      submitBtn.disabled = true;
+      fetch(CREATE_URL, {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+        body: JSON.stringify(payload)
+      })
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          if (!data.ok) {
+            showAlert(data.error || "Không thể lập hóa đơn.", "danger");
+            return;
+          }
+          cart = [];
+          render();
+          showAlert("Đã lập hóa đơn #" + data.maHD + " (" + formatVnd(data.tongThanhToan) + ") — Đã chuyển sang quầy Thu ngân!", "success");
+        })
+        .catch(function () {
+          showAlert("Lỗi kết nối máy chủ, vui lòng thử lại.", "danger");
+        })
+        .finally(function () { submitBtn.disabled = false; });
+    });
+  }
+
+  // Lọc danh mục & tìm kiếm món phía client
+  var activeDm = "all";
+  var searchInput = document.getElementById("posSearch");
+  function filterGrid() {
+    var kw = (searchInput ? searchInput.value : "").trim().toLowerCase();
+    document.querySelectorAll(".pos-card-col").forEach(function (col) {
+      var matchDm = activeDm === "all" || col.dataset.dm === activeDm;
+      var matchKw = !kw || col.dataset.name.indexOf(kw) !== -1;
+      col.classList.toggle("d-none", !(matchDm && matchKw));
+    });
+  }
+  document.querySelectorAll("#posTabs .nav-link").forEach(function (tab) {
+    tab.addEventListener("click", function () {
+      document.querySelectorAll("#posTabs .nav-link").forEach(function (t) { t.classList.remove("active"); });
+      tab.classList.add("active");
+      activeDm = tab.dataset.dm;
+      filterGrid();
+    });
+  });
+  if (searchInput) {
+    searchInput.addEventListener("input", filterGrid);
+  }
+})();
+</script>
+{% endblock %}

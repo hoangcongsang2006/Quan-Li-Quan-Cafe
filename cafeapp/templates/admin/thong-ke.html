@@ -1,0 +1,155 @@
+{% extends 'layout/base.html' %}
+{% block title %}Thống kê & Báo cáo doanh thu - CAFE SHQ{% endblock %}
+{% block body_class %}bg-cream{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+      <h1 class="h3 brand-heading mb-1"><i class="bi bi-bar-chart-line me-2"></i>Báo cáo &amp; Thống kê doanh thu</h1>
+      <p class="small text-cafe-muted mb-0">Tổng hợp doanh thu thực thu và tỷ lệ món bán chạy từ các hóa đơn đã thanh toán.</p>
+    </div>
+    <a href="{{ url_for('kho.index') }}" class="btn btn-outline-cafe btn-sm"><i class="bi bi-box-seam me-1"></i>Quản lý kho</a>
+  </div>
+
+  <form method="get" action="{{ url_for('thongke.index') }}" class="cafe-card p-3 mb-4">
+    <div class="row g-2 align-items-end">
+      <div class="col-md-3">
+        <label class="form-label small mb-1" for="timeMode">Chế độ thống kê</label>
+        <select class="form-select" id="timeMode" name="time">
+          <option value="day" {% if time_mode == 'day' %}selected{% endif %}>Theo ngày (trong tháng)</option>
+          <option value="month" {% if time_mode == 'month' %}selected{% endif %}>Theo tháng (trong năm)</option>
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small mb-1" for="monthPick">Tháng / Năm</label>
+        <input type="month" class="form-control" id="monthPick" name="month" value="{{ month }}">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small mb-1" for="kwMon">Lọc tên món bán chạy</label>
+        <input type="search" class="form-control" id="kwMon" name="kw" value="{{ kw }}" placeholder="Nhập tên món...">
+      </div>
+      <div class="col-md-2">
+        <button type="submit" class="btn btn-cafe w-100"><i class="bi bi-search me-1"></i>Xem báo cáo</button>
+      </div>
+    </div>
+  </form>
+
+  <!-- KPI Tổng hợp -->
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+      <div class="cafe-card p-3 h-100">
+        <div class="small text-cafe-muted">Số hóa đơn đã thanh toán</div>
+        <div class="h3 brand-heading mt-1 mb-0">{{ rev_summary.so_hd }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="cafe-card p-3 h-100">
+        <div class="small text-cafe-muted">Doanh thu tiền món</div>
+        <div class="h4 brand-heading mt-1 mb-0">{{ rev_summary.tien_mon|vnd }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="cafe-card p-3 h-100">
+        <div class="small text-cafe-muted">Tổng phí phục vụ</div>
+        <div class="h4 brand-heading mt-1 mb-0">{{ rev_summary.phi_phuc_vu|vnd }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="cafe-card p-3 h-100">
+        <div class="small text-cafe-muted">Tổng doanh thu thực thu</div>
+        <div class="h4 mt-1 mb-0 fw-bold" style="color: var(--cafe-green);">{{ rev_summary.thuc_thu|vnd }}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1. Doanh thu theo thời gian -->
+  <div class="cafe-card p-4 mb-4">
+    <h2 class="h5 brand-heading mb-3">1. Doanh thu {{ 'theo ngày trong tháng ' + month if time_mode == 'day' else 'theo tháng trong năm ' + month[:4] }}</h2>
+    {% if revenue_times %}
+    <div class="row g-4 align-items-center">
+      <div class="col-lg-6">
+        <div class="table-responsive">
+          <table class="table table-sm table-bordered align-middle mb-0">
+            <thead class="table-light">
+              <tr><th>Thời gian</th><th class="text-center">Số HĐ</th><th class="text-end">Tiền món</th><th class="text-end">Phí PV</th><th class="text-end">Thực thu</th></tr>
+            </thead>
+            <tbody>
+              {% for r in revenue_times %}
+              <tr>
+                <td>{{ r.label }}</td>
+                <td class="text-center">{{ r.so_hd }}</td>
+                <td class="text-end">{{ r.tien_mon|vnd }}</td>
+                <td class="text-end">{{ r.phi_phuc_vu|vnd }}</td>
+                <td class="text-end fw-bold">{{ r.thuc_thu|vnd }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="col-lg-6">
+        <canvas id="revenueBarChart"></canvas>
+      </div>
+    </div>
+    {% else %}
+    <div class="text-center text-cafe-muted py-4">Chưa có hóa đơn đã thanh toán trong kỳ đã chọn.</div>
+    {% endif %}
+  </div>
+
+  <!-- 2. Tỷ lệ món bán chạy -->
+  <div class="cafe-card p-4">
+    <h2 class="h5 brand-heading mb-3">2. Tỷ lệ món bán chạy tháng {{ month }} (Tổng: {{ total_sold_qty }} phần)</h2>
+    {% if revenue_products %}
+    <div class="row g-4 align-items-center">
+      <div class="col-lg-7">
+        <div class="table-responsive">
+          <table class="table table-sm table-bordered align-middle mb-0">
+            <thead class="table-light">
+              <tr><th>#</th><th>Tên món</th><th class="text-center">SL bán</th><th class="text-center">Tỷ lệ</th><th class="text-end">Doanh thu món</th></tr>
+            </thead>
+            <tbody>
+              {% for p in revenue_products %}
+              <tr>
+                <td>{{ loop.index }}</td>
+                <td class="fw-semibold">{{ p.tenMon }}</td>
+                <td class="text-center">{{ p.soLuong }}</td>
+                <td class="text-center"><span class="badge text-bg-warning">{{ p.tyLe }}%</span></td>
+                <td class="text-end fw-semibold">{{ p.doanhThu|vnd }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="col-lg-5">
+        <div style="max-width: 340px; margin: 0 auto;">
+          <canvas id="productPieChart"></canvas>
+        </div>
+      </div>
+    </div>
+    {% else %}
+    <div class="text-center text-cafe-muted py-4">Chưa có dữ liệu món bán ra trong tháng {{ month }}.</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="{{ url_for('static', filename='js/draw.js') }}"></script>
+<script>
+(function () {
+  var revLabels = {{ revenue_times | map(attribute='label') | list | tojson }};
+  var revValues = [{% for r in revenue_times %}{{ r.thuc_thu|int }}{% if not loop.last %}, {% endif %}{% endfor %}];
+  if (revLabels.length > 0) {
+    drawChart(revValues, revLabels, "Doanh thu thực thu", "bar", "revenueBarChart");
+  }
+
+  var prodLabels = {{ revenue_products | map(attribute='tenMon') | list | tojson }};
+  var prodShares = {{ revenue_products | map(attribute='tyLe') | list | tojson }};
+  if (prodLabels.length > 0) {
+    drawChart(prodShares, prodLabels, "Tỷ lệ bán (%)", "doughnut", "productPieChart");
+  }
+})();
+</script>
+{% endblock %}

@@ -228,3 +228,55 @@ def test_thanh_toan_online_chot_gia_va_co_lap_don_giua_cac_khach(khach_client, c
     assert client.get(f"/orders/{hd['maHD']}").status_code == 404
     orders_b_html = client.get("/orders").data.decode("utf-8")
     assert f"#{hd['maHD']}" not in orders_b_html
+
+
+def test_hinh_anh_san_pham_hien_thi_tren_menu_va_gio_hang(khach_client):
+    menu_html = khach_client.get("/menu").data.decode("utf-8")
+    assert "https://images.unsplash.com/photo-" in menu_html
+    assert "menu-thumb-img" in menu_html
+
+    ma_matcha = mon_id("Matcha đá xay")
+    khach_client.post("/cart/add", data={"maMon": ma_matcha, "soLuong": 2})
+    cart_html = khach_client.get("/cart").data.decode("utf-8")
+    assert "cart-thumb-img" in cart_html
+    assert "https://images.unsplash.com/photo-" in cart_html
+
+
+def test_luong_pos_nhan_vien_thu_ngan_va_thong_ke(client):
+    ma_cf_sua = mon_id("Cà phê sữa")
+    ma_tiramisu = mon_id("Bánh Tiramisu")
+
+    # 1. Nhân viên lập đơn tại quán qua POS
+    login(client, "nhanvien")
+    assert client.get("/pos").status_code == 200
+    r_pos = client.post(
+        "/api/pos/orders",
+        json={"items": [{"maMon": ma_cf_sua, "soLuong": 2}, {"maMon": ma_tiramisu, "soLuong": 1}]},
+    )
+    assert r_pos.status_code == 201
+    body = r_pos.get_json()
+    assert body["ok"] is True
+    ma_hd = body["maHD"]
+    # (25000*2 + 39000) * 1.05 = 89000 + 4450 = 93450
+    assert body["tongThanhToan"] == 93450
+    client.post("/signout")
+
+    # 2. Thu ngân xác nhận thanh toán đơn tại quán
+    login(client, "thungan")
+    assert client.get("/cashier").status_code == 200
+    r_pay = client.post(f"/cashier/{ma_hd}/pay", data={"phuongThuc": "cash"}, follow_redirects=True)
+    assert r_pay.status_code == 200
+    assert "Đã xác nhận thanh toán hóa đơn" in r_pay.data.decode("utf-8")
+    row = sql_one("SELECT trangThai, maThuNgan FROM hoadon WHERE maHD = :h", h=ma_hd)
+    assert row["trangThai"] == "DA_THANH_TOAN"
+    assert row["maThuNgan"] == user_id("thungan")
+    client.post("/signout")
+
+    # 3. Admin xem báo cáo thống kê doanh thu
+    login(client, "admin")
+    r_stats = client.get("/admin/thong-ke")
+    assert r_stats.status_code == 200
+    stats_html = r_stats.data.decode("utf-8")
+    assert "93,450đ" in stats_html
+    assert "Cà phê sữa" in stats_html
+

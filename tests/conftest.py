@@ -1,6 +1,6 @@
 """Cấu hình pytest cho CAFE ZQ.
 
-- Đặt APP_ENV=testing TRƯỚC khi import cafeshq (dùng DB_NAME_TEST, tắt CSRF).
+- Đặt APP_ENV=testing TRƯỚC khi import cafeapp (dùng DB_NAME_TEST, tắt CSRF).
 - Database test được XÓA và TẠO LẠI mỗi lần chạy pytest (init-db --drop + seed).
 - Mỗi test được làm sạch dữ liệu nghiệp vụ và nạp lại seed (giữ 4 tài khoản seed để tránh băm lại mật khẩu).
 """
@@ -15,8 +15,8 @@ os.environ.setdefault("SECRET_KEY", "cafezq-test-secret-key")
 import pytest
 from sqlalchemy import text
 
-from cafeshq.index import app
-from cafeshq import dao, db
+from cafeapp.index import app
+from cafeapp import dao, db
 
 PASSWORDS = {
     "admin": "Admin@123",

@@ -1,0 +1,100 @@
+{% extends 'layout/base.html' %}
+{% block title %}CAFE SHQ - Trang chủ{% endblock %}
+{% block extra_css %}<link href="{{ url_for('static', filename='css/cart.css') }}" rel="stylesheet">{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="container text-center">
+    <i class="bi bi-cup-hot auth-icon"></i>
+    <h1 class="display-5 brand-heading mt-2">CAFE SHQ</h1>
+    <p class="lead text-cafe-muted mb-4">Hương vị cà phê Việt nguyên bản — đặt món nhanh, phục vụ tận tâm.</p>
+    <div class="d-flex justify-content-center gap-2 flex-wrap">
+      <a href="{{ url_for('menu') }}" class="btn btn-cafe btn-lg px-4">Xem thực đơn</a>
+      {% if not current_user.is_authenticated %}
+        <a href="{{ url_for('signup') }}" class="btn btn-outline-cafe btn-lg px-4">Đăng ký thành viên</a>
+      {% elif current_user.vaiTro == VaiTro.ADMIN %}
+        <a href="{{ url_for('kho.index') }}" class="btn btn-outline-cafe btn-lg px-4">Quản lý kho</a>
+        <a href="{{ url_for('thongke.index') }}" class="btn btn-outline-cafe btn-lg px-4">Báo cáo thống kê</a>
+      {% elif current_user.vaiTro == VaiTro.KHACH_HANG %}
+        <a href="{{ url_for('orders') }}" class="btn btn-outline-cafe btn-lg px-4">Đơn hàng của tôi</a>
+      {% elif current_user.vaiTro == VaiTro.THU_NGAN %}
+        <a href="{{ url_for('cashier') }}" class="btn btn-outline-cafe btn-lg px-4">Thu ngân thanh toán</a>
+      {% else %}
+        <a href="{{ url_for('pos') }}" class="btn btn-outline-cafe btn-lg px-4">Bán hàng (POS)</a>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+{% if mon_noi_bats %}
+<section class="container pt-5">
+  <div class="d-flex justify-content-between align-items-end mb-3">
+    <div>
+      <div class="small text-uppercase text-cafe-muted fw-semibold">Gợi ý hôm nay</div>
+      <h2 class="h4 brand-heading mb-0">Thức uống &amp; Bánh ngọt nổi bật</h2>
+    </div>
+    <a href="{{ url_for('menu') }}" class="btn btn-sm btn-outline-cafe">Xem tất cả <i class="bi bi-arrow-right ms-1"></i></a>
+  </div>
+  <div class="row g-4">
+    {% set can_order = (not current_user.is_authenticated) or current_user.vaiTro == VaiTro.KHACH_HANG %}
+    {% for mon in mon_noi_bats %}
+    <div class="col-6 col-md-3">
+      <div class="menu-card h-100">
+        <div class="menu-thumb-wrap">
+          <img
+            src="{{ mon.anh_hien_thi }}"
+            alt="{{ mon.tenMon }}"
+            class="menu-thumb-img"
+            loading="lazy"
+            data-fallback="{{ url_for('static', filename=mon.anh_du_phong_static) }}"
+            onerror="if (this.dataset.fallback && this.src !== this.dataset.fallback) { this.src = this.dataset.fallback; }"
+          >
+        </div>
+        <div class="menu-card-body">
+          <div class="menu-cat">{{ mon.danh_muc.tenDM }}</div>
+          <h3 class="menu-name">{{ mon.tenMon }}</h3>
+          <div class="d-flex justify-content-between align-items-center mt-auto pt-2">
+            <span class="menu-price">{{ mon.gia|vnd }}</span>
+            <span class="text-cafe-muted small">/ {{ mon.donViTinh }}</span>
+          </div>
+          {% if can_order %}
+          <form method="post" action="{{ url_for('cart_add') }}" class="mt-2">
+            <input type="hidden" name="maMon" value="{{ mon.maMon }}">
+            <input type="hidden" name="soLuong" value="1">
+            <input type="hidden" name="next" value="{{ url_for('menu') }}">
+            <button type="submit" class="btn btn-cafe btn-sm w-100"><i class="bi bi-bag-plus me-1"></i>Thêm vào giỏ</button>
+          </form>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<section class="container py-5">
+  <div class="row g-4">
+    <div class="col-md-4">
+      <div class="cafe-card feature-card">
+        <i class="bi bi-cup-straw"></i>
+        <h2 class="h5 brand-heading mt-3">Thực đơn phong phú</h2>
+        <p class="text-cafe-muted mb-0">Cà phê hạt rang xay nguyên chất, trà trái cây tươi, đá xay và bánh ngọt nướng mới mỗi ngày.</p>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="cafe-card feature-card">
+        <i class="bi bi-bag-check"></i>
+        <h2 class="h5 brand-heading mt-3">Đặt món tại quán &amp; online</h2>
+        <p class="text-cafe-muted mb-0">Hỗ trợ đặt món trực tuyến, lập hóa đơn POS tại quầy và thanh toán tiền mặt hoặc VietQR.</p>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="cafe-card feature-card">
+        <i class="bi bi-box-seam"></i>
+        <h2 class="h5 brand-heading mt-3">Quản lý kho &amp; thống kê</h2>
+        <p class="text-cafe-muted mb-0">Theo dõi tồn kho nguyên liệu, cảnh báo sắp hết hàng, lập phiếu nhập và báo cáo doanh thu trực quan.</p>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

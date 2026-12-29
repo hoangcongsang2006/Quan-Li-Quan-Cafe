@@ -1,0 +1,42 @@
+{% extends 'layout/base.html' %}
+{% block title %}Giới thiệu - CAFE SHQ{% endblock %}
+{% block body_class %}bg-cream{% endblock %}
+{% block content %}
+<div class="container py-5">
+  <div class="cafe-card p-4 p-md-5 mx-auto" style="max-width: 860px;">
+    <div class="text-center mb-4">
+      <i class="bi bi-cup-hot auth-icon"></i>
+      <h1 class="h3 brand-heading mt-2">Về CAFE SHQ</h1>
+      <p class="text-cafe-muted mb-0">Không gian cà phê Việt hiện đại — Kết nối hương vị truyền thống và trải nghiệm số</p>
+    </div>
+    <p>
+      <strong>CAFE SHQ</strong> ra đời với mong muốn mang đến những ly cà phê rang xay chuẩn vị Việt Nam từ nguồn hạt
+      <em>Robusta Buôn Ma Thuột</em> đậm đà và <em>Arabica Cầu Đất</em> thanh tao, kết hợp cùng dòng trà trái cây tươi mát
+      và các loại bánh ngọt nướng mới mỗi ngày.
+    </p>
+    <div class="row g-3 mt-2">
+      <div class="col-md-4">
+        <div class="p-3 rounded h-100" style="background: var(--cafe-cream-light); border: 1px solid var(--cafe-border);">
+          <h2 class="h6 brand-heading"><i class="bi bi-award me-1"></i>Nguyên liệu tuyển chọn</h2>
+          <p class="small text-cafe-muted mb-0">100% hạt cà phê rang mộc và nguyên liệu pha chế có nguồn gốc rõ ràng, kiểm soát tồn kho chặt chẽ.</p>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="p-3 rounded h-100" style="background: var(--cafe-cream-light); border: 1px solid var(--cafe-border);">
+          <h2 class="h6 brand-heading"><i class="bi bi-lightning-charge me-1"></i>Phục vụ nhanh chóng</h2>
+          <p class="small text-cafe-muted mb-0">Quy trình gọi món đồng bộ giữa đặt hàng Online, quầy POS nhân viên và quầy Thu ngân.</p>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="p-3 rounded h-100" style="background: var(--cafe-cream-light); border: 1px solid var(--cafe-border);">
+          <h2 class="h6 brand-heading"><i class="bi bi-heart me-1"></i>Không gian ấm cúng</h2>
+          <p class="small text-cafe-muted mb-0">Thiết kế tông nâu - kem nhẹ nhàng, phù hợp học tập, làm việc nhóm và gặp gỡ bạn bè.</p>
+        </div>
+      </div>
+    </div>
+    <div class="text-center mt-4">
+      <a href="{{ url_for('menu') }}" class="btn btn-cafe px-4">Khám phá thực đơn ngay</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

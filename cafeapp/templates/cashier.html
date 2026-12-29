@@ -1,0 +1,150 @@
+{% extends 'layout/base.html' %}
+{% block title %}Thu ngân thanh toán - CAFE SHQ{% endblock %}
+{% block body_class %}bg-cream{% endblock %}
+{% block extra_css %}<link href="{{ url_for('static', filename='css/cart.css') }}" rel="stylesheet">{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+      <h1 class="h3 brand-heading mb-1"><i class="bi bi-cash-coin me-2"></i>Quầy Thu ngân &amp; Hóa đơn</h1>
+      <p class="small text-cafe-muted mb-0">Tra cứu, tính tiền thừa tiền mặt hoặc quét mã VietQR để xác nhận thanh toán đơn tại quán.</p>
+    </div>
+    {% if current_user.vaiTro in [VaiTro.NHAN_VIEN, VaiTro.ADMIN] %}
+    <a href="{{ url_for('pos') }}" class="btn btn-cafe btn-sm"><i class="bi bi-plus-lg me-1"></i>Lập đơn mới (POS)</a>
+    {% endif %}
+  </div>
+
+  <form method="get" action="{{ url_for('cashier') }}" class="row g-2 align-items-center mb-3">
+    <div class="col-sm-5 col-md-4">
+      <input type="search" name="kw" value="{{ kw }}" class="form-control" placeholder="Tìm theo #Mã HĐ hoặc tên tài khoản...">
+    </div>
+    <div class="col-sm-4 col-md-3">
+      <select name="trang_thai" class="form-select">
+        <option value="">Tất cả trạng thái</option>
+        <option value="CHO_THANH_TOAN" {% if trang_thai == 'CHO_THANH_TOAN' %}selected{% endif %}>Chờ thanh toán</option>
+        <option value="DA_THANH_TOAN" {% if trang_thai == 'DA_THANH_TOAN' %}selected{% endif %}>Đã thanh toán</option>
+        <option value="HUY" {% if trang_thai == 'HUY' %}selected{% endif %}>Đã hủy</option>
+      </select>
+    </div>
+    <div class="col-sm-3 col-md-2">
+      <button type="submit" class="btn btn-cafe w-100"><i class="bi bi-funnel me-1"></i>Lọc</button>
+    </div>
+  </form>
+
+  {% set trang_thai_badge = {
+    'CHO_THANH_TOAN': ('Chờ thanh toán', 'bg-warning text-dark'),
+    'DA_THANH_TOAN': ('Đã thanh toán', 'bg-success'),
+    'NHAP': ('Nháp', 'bg-secondary'),
+    'HUY': ('Đã hủy', 'bg-danger')
+  } %}
+
+  <div class="cafe-card p-0 overflow-hidden">
+    <div class="table-responsive">
+      <table class="table cart-table align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Mã HĐ</th>
+            <th>Kênh &amp; Nhân sự</th>
+            <th>Chi tiết món</th>
+            <th>Tổng tiền</th>
+            <th>Trạng thái</th>
+            <th style="min-width: 240px;">Xử lý thanh toán</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for hd in hoa_dons %}
+          {% set tong_tt = hd.tinh_tong_thanh_toan() %}
+          {% set badge_info = trang_thai_badge.get(hd.trangThai, (hd.trangThai, 'bg-secondary')) %}
+          <tr>
+            <td>
+              <div class="fw-bold">#{{ hd.maHD }}</div>
+              <div class="small text-cafe-muted">{{ hd.ngayLap.strftime('%d/%m/%Y %H:%M') }}</div>
+            </td>
+            <td class="small">
+              <div><span class="badge text-bg-light border">{{ 'Tại quán' if hd.kenhBan == 'TAI_QUAN' else 'Online' }}</span></div>
+              {% if hd.nhan_vien %}<div class="mt-1">NV lập: <strong>{{ hd.nhan_vien.tenDangNhap }}</strong></div>{% endif %}
+              {% if hd.thu_ngan %}<div>Thu ngân: <strong>{{ hd.thu_ngan.tenDangNhap }}</strong></div>{% endif %}
+              {% if hd.khach_hang %}<div>Khách: <strong>{{ hd.khach_hang.tenDangNhap }}</strong></div>{% endif %}
+            </td>
+            <td>
+              <ul class="list-unstyled mb-0 small">
+                {% for ct in hd.chi_tiets %}
+                <li class="d-flex align-items-center gap-2 mb-1">
+                  <img
+                    src="{{ ct.mon_an.anh_hien_thi }}"
+                    alt="{{ ct.mon_an.tenMon }}"
+                    style="width:28px;height:28px;object-fit:cover;border-radius:6px;"
+                    loading="lazy"
+                    data-fallback="{{ url_for('static', filename=ct.mon_an.anh_du_phong_static) }}"
+                    onerror="if (this.dataset.fallback && this.src !== this.dataset.fallback) { this.src = this.dataset.fallback; }"
+                  >
+                  <span><strong>{{ ct.mon_an.tenMon }}</strong> &times; {{ ct.soLuong }} ({{ ct.thanh_tien|vnd }})</span>
+                </li>
+                {% endfor %}
+              </ul>
+            </td>
+            <td class="text-nowrap">
+              <div class="small text-cafe-muted">Tạm tính: {{ hd.tinh_tong_tien_truoc_phi()|vnd }}</div>
+              <div class="small text-cafe-muted">Phí PV ({{ hd.phiPhucVu|pct }}%): {{ hd.tinh_phi_phuc_vu()|vnd }}</div>
+              <div class="fw-bold" style="color: var(--cafe-red);">{{ tong_tt|vnd }}</div>
+            </td>
+            <td><span class="badge {{ badge_info[1] }}">{{ badge_info[0] }}</span></td>
+            <td>
+              {% if hd.trangThai == 'CHO_THANH_TOAN' and current_user.vaiTro in [VaiTro.THU_NGAN, VaiTro.ADMIN] %}
+              <form method="post" action="{{ url_for('cashier_pay', ma_hd=hd.maHD) }}" class="mb-1">
+                {% if current_user.vaiTro == VaiTro.ADMIN and thu_ngans %}
+                <select name="maThuNgan" class="form-select form-select-sm mb-1" aria-label="Chọn thu ngân">
+                  {% for tn in thu_ngans %}
+                  <option value="{{ tn.maND }}">Thu ngân: {{ tn.tenDangNhap }}</option>
+                  {% endfor %}
+                </select>
+                {% endif %}
+                <select name="phuongThuc" class="form-select form-select-sm mb-2" onchange="togglePayMethod(this, {{ hd.maHD }})">
+                  <option value="cash">Tiền mặt</option>
+                  <option value="qr">Chuyển khoản VietQR</option>
+                </select>
+                <div id="cashBox{{ hd.maHD }}" class="mb-2">
+                  <input type="number" class="form-control form-control-sm" value="{{ tong_tt|int }}" min="0" step="1000"
+                         oninput="calcCashChange(this, {{ tong_tt|int }}, {{ hd.maHD }})" placeholder="Tiền khách đưa">
+                  <div class="small text-cafe-muted mt-1">Tiền thừa: <strong id="changeVal{{ hd.maHD }}">0đ</strong></div>
+                </div>
+                <div id="qrBox{{ hd.maHD }}" class="d-none text-center mb-2">
+                  <img src="{{ tao_url_vietqr(hd) }}" alt="VietQR #{{ hd.maHD }}" class="qr-preview-img" loading="lazy">
+                </div>
+                <button type="submit" class="btn btn-sm btn-confirm w-100 py-1">Xác nhận thanh toán</button>
+              </form>
+              <form method="post" action="{{ url_for('cashier_cancel', ma_hd=hd.maHD) }}" onsubmit="return confirm('Hủy hóa đơn #{{ hd.maHD }}?');">
+                <button type="submit" class="btn btn-sm btn-danger-outline w-100 mt-1">Hủy đơn</button>
+              </form>
+              {% elif hd.trangThai == 'CHO_THANH_TOAN' %}
+              <span class="small text-cafe-muted">Đang chờ Thu ngân thu tiền</span>
+              {% else %}
+              <span class="small text-cafe-muted">Đã hoàn tất</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="6" class="text-center text-cafe-muted py-5">Không có hóa đơn nào phù hợp.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+function togglePayMethod(sel, id) {
+  var isCash = sel.value === "cash";
+  document.getElementById("cashBox" + id).classList.toggle("d-none", !isCash);
+  document.getElementById("qrBox" + id).classList.toggle("d-none", isCash);
+}
+function calcCashChange(inp, total, id) {
+  var diff = Number(inp.value || 0) - total;
+  var el = document.getElementById("changeVal" + id);
+  el.textContent = diff >= 0 ? Math.round(diff).toLocaleString("en-US") + "đ" : "Chưa đủ tiền";
+}
+</script>
+{% endblock %}

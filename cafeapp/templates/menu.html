@@ -1,0 +1,73 @@
+{% extends 'layout/base.html' %}
+{% block title %}Thực đơn - CAFE SHQ{% endblock %}
+{% block extra_css %}<link href="{{ url_for('static', filename='css/cart.css') }}" rel="stylesheet">{% endblock %}
+{% block content %}
+<div class="container py-4 menu-page">
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-3">
+    <h1 class="h3 brand-heading mb-0">Thực đơn</h1>
+    <form method="get" action="{{ url_for('menu') }}" class="menu-search" role="search">
+      {% if ma_dm %}<input type="hidden" name="dm" value="{{ ma_dm }}">{% endif %}
+      <i class="bi bi-search"></i>
+      <input type="search" name="q" value="{{ q }}" maxlength="100" class="form-control" placeholder="Tìm món..." aria-label="Tìm món">
+    </form>
+  </div>
+
+  <ul class="nav menu-tabs mb-4">
+    <li class="nav-item">
+      <a class="nav-link {% if not ma_dm %}active{% endif %}" href="{{ url_for('menu', q=q or None) }}">Tất cả</a>
+    </li>
+    {% for dm in danh_mucs %}
+    <li class="nav-item">
+      <a class="nav-link {% if ma_dm == dm.maDM %}active{% endif %}" href="{{ url_for('menu', dm=dm.maDM, q=q or None) }}">{{ dm.tenDM }}</a>
+    </li>
+    {% endfor %}
+  </ul>
+
+  {% set can_order = (not current_user.is_authenticated) or current_user.vaiTro == VaiTro.KHACH_HANG %}
+  {% if current_user.is_authenticated and not can_order %}
+    <div class="alert alert-info py-2">Chỉ tài khoản khách hàng mới có thể đặt món online. Nhân viên sử dụng màn hình <a href="{{ url_for('pos') }}" class="fw-semibold">Bán hàng (POS)</a>.</div>
+  {% endif %}
+
+  <div class="row g-4">
+    {% for mon in mon_ans %}
+    <div class="col-6 col-md-4 col-lg-3">
+      <div class="menu-card h-100">
+        <div class="menu-thumb-wrap">
+          <img
+            src="{{ mon.anh_hien_thi }}"
+            alt="{{ mon.tenMon }}"
+            class="menu-thumb-img"
+            loading="lazy"
+            data-fallback="{{ url_for('static', filename=mon.anh_du_phong_static) }}"
+            onerror="if (this.dataset.fallback && this.src !== this.dataset.fallback) { this.src = this.dataset.fallback; }"
+          >
+        </div>
+        <div class="menu-card-body">
+          <div class="menu-cat">{{ mon.danh_muc.tenDM }}</div>
+          <h2 class="menu-name">{{ mon.tenMon }}</h2>
+          <div class="d-flex justify-content-between align-items-center mt-auto pt-2">
+            <span class="menu-price">{{ mon.gia|vnd }}</span>
+            <span class="text-cafe-muted small">/ {{ mon.donViTinh }}</span>
+          </div>
+          {% if can_order %}
+          <form method="post" action="{{ url_for('cart_add') }}" class="mt-2">
+            <input type="hidden" name="maMon" value="{{ mon.maMon }}">
+            <input type="hidden" name="soLuong" value="1">
+            <input type="hidden" name="next" value="{{ request.full_path if request.query_string else request.path }}">
+            <button type="submit" class="btn btn-cafe btn-sm w-100"><i class="bi bi-bag-plus me-1"></i>Thêm vào giỏ</button>
+          </form>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    {% else %}
+    <div class="col-12">
+      <div class="text-center text-cafe-muted py-5">
+        <i class="bi bi-search fs-2 d-block mb-2"></i>
+        {% if q %}Không tìm thấy món nào khớp với "{{ q }}".{% else %}Chưa có món nào trong danh mục này.{% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

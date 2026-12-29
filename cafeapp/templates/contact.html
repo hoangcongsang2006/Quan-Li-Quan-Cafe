@@ -1,0 +1,39 @@
+{% extends 'layout/base.html' %}
+{% block title %}Liên hệ - CAFE SHQ{% endblock %}
+{% block body_class %}bg-cream{% endblock %}
+{% block content %}
+<div class="container py-5">
+  <div class="cafe-card p-4 p-md-5 mx-auto" style="max-width: 820px;">
+    <div class="text-center mb-4">
+      <i class="bi bi-geo-alt auth-icon"></i>
+      <h1 class="h3 brand-heading mt-2">Liên hệ CAFE SHQ</h1>
+      <p class="text-cafe-muted mb-0">Chúng tôi luôn sẵn sàng lắng nghe góp ý và hỗ trợ đơn hàng của bạn</p>
+    </div>
+    <div class="row g-4">
+      <div class="col-md-6">
+        <div class="p-3 rounded h-100" style="background: var(--cafe-cream-light); border: 1px solid var(--cafe-border);">
+          <h2 class="h6 brand-heading mb-3">Thông tin cửa hàng</h2>
+          <p class="small mb-2"><i class="bi bi-geo-alt-fill me-2"></i><strong>Địa chỉ:</strong> 97 Võ Văn Tần, Quận 3, TP. Hồ Chí Minh</p>
+          <p class="small mb-2"><i class="bi bi-telephone-fill me-2"></i><strong>Hotline:</strong> 0901 000 001</p>
+          <p class="small mb-2"><i class="bi bi-envelope-fill me-2"></i><strong>Email:</strong> lienhe@cafeshq.local</p>
+          <p class="small mb-0"><i class="bi bi-clock-fill me-2"></i><strong>Giờ mở cửa:</strong> 07:00 – 22:30 (Tất cả các ngày trong tuần)</p>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="p-3 rounded h-100" style="background: var(--cafe-cream-light); border: 1px solid var(--cafe-border);">
+          <h2 class="h6 brand-heading mb-3">Hỗ trợ đặt món trực tuyến</h2>
+          <p class="small text-cafe-muted">
+            Quý khách có thể đăng ký tài khoản khách hàng miễn phí để đặt món trực tuyến và theo dõi lịch sử hóa đơn ngay trên hệ thống.
+          </p>
+          <div class="d-flex gap-2 mt-3">
+            <a href="{{ url_for('menu') }}" class="btn btn-cafe btn-sm px-3">Đặt món ngay</a>
+            {% if not current_user.is_authenticated %}
+            <a href="{{ url_for('signup') }}" class="btn btn-outline-cafe btn-sm px-3">Đăng ký thành viên</a>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
