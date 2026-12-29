@@ -163,8 +163,7 @@
   color: var(--cafe-brown-muted);
   margin: 0;
 }
-.line-qty { width: 78px; }
-.line-price { width: 100px; }
+.line-qty { width: 92px; }
 .phieu-line .form-control.is-invalid { border-color: var(--cafe-red); }
 .btn-print {
   text-transform: uppercase;
@@ -181,13 +180,60 @@
 .phieu-meta dd { margin: 0; }
 .text-dark-brand { color: var(--cafe-brown-text) !important; }
 
-/* In: chỉ in phần chi tiết phiếu */
+.print-only, .print-sheet { display: none; }
+.print-receipt-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  border-bottom: 2px solid #4A2511;
+  padding-bottom: 12px;
+  margin-bottom: 18px;
+}
+.print-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.print-table th, .print-table td {
+  border: 1px solid #C9B39B;
+  padding: 8px 10px;
+}
+.print-table th {
+  background: #FDEBD3;
+  color: #4A2511;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.print-signatures {
+  display: flex;
+  justify-content: space-around;
+  margin-top: 36px;
+  text-align: center;
+  font-size: 14px;
+}
+
 @media print {
-  body * { visibility: hidden; }
-  .print-area, .print-area * { visibility: visible; }
-  .print-area { position: absolute; left: 0; top: 0; width: 100%; border: none !important; box-shadow: none !important; }
-  .print-area .no-print { display: none !important; }
-  .phieu-box { border: none; min-height: 0; }
-  .phieu-line input { border: none; }
-  .kho-table thead th { position: static; }
+  .no-print, .kho-tabs { display: none !important; }
+  .print-sheet { display: block !important; width: 100% !important; }
+  .print-only { display: flex !important; }
+  .kho-page {
+    max-width: 100% !important;
+    width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  .print-area, .phieu-view {
+    position: static !important;
+    width: 100% !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+  }
+  .kho-table thead th {
+    position: static !important;
+    background: #FDEBD3 !important;
+    color: #000 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
 }

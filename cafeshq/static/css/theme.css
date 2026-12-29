@@ -206,6 +206,14 @@ a:hover { color: var(--cafe-brown-dark); }
 .alert { border-radius: var(--cafe-radius); }
 
 @media print {
-  .no-print, .site-header, .site-footer { display: none !important; }
-  body { background: #fff !important; }
+  html, body, body.modal-open {
+    height: auto !important;
+    overflow: visible !important;
+    display: block !important;
+    background: #fff !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  .site-main { display: block !important; }
+  .no-print, .site-header, .site-footer, .flash-container, .modal, .modal-backdrop { display: none !important; }
 }

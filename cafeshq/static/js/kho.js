@@ -1,9 +1,4 @@
-/* CAFE SHQ - JavaScript cho màn hình kho.
- * - Danh sách tồn kho: điền modal sửa, xác nhận xóa.
- * - Tạo phiếu nhập: lọc client, thêm/xóa dòng, tạo nhanh mặt hàng (fetch JSON + X-CSRFToken),
- *   dựng input ẩn lines-N-* khi submit, in phiếu.
- * Server luôn kiểm tra lại toàn bộ dữ liệu; JS chỉ hỗ trợ trải nghiệm.
- */
+/* CAFE SHQ - JavaScript cho màn hình kho. */
 (function () {
   "use strict";
 
@@ -12,7 +7,51 @@
     return meta ? meta.getAttribute("content") : "";
   }
 
-  // ---------- Xác nhận cho form xóa ----------
+  function normalize(s) {
+    return (s || "").toString().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d");
+  }
+
+  function getUnitStep(donVi) {
+    var u = normalize(donVi).trim();
+    if (u === "kg") {
+      return 0.5;
+    }
+    if (
+      u === "lon" || u.indexOf("lon ") === 0 ||
+      u === "hop" || u.indexOf("hop ") === 0 ||
+      u === "goi" || u.indexOf("goi ") === 0 ||
+      u === "chai" || u.indexOf("chai ") === 0
+    ) {
+      return 1;
+    }
+    return 1;
+  }
+
+  function isValidQty(rawStr) {
+    var trimmed = (rawStr || "").trim();
+    if (!trimmed || !/^\d+(\.\d{1,3})?$/.test(trimmed)) {
+      return false;
+    }
+    return parseFloat(trimmed) > 0;
+  }
+
+  function escapeHtml(s) {
+    return (s || "").toString()
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function formatNgayVN(isoStr) {
+    var parts = (isoStr || "").split("-");
+    if (parts.length === 3) {
+      return parts[2] + "/" + parts[1] + "/" + parts[0];
+    }
+    var now = new Date();
+    return String(now.getDate()).padStart(2, "0") + "/" + String(now.getMonth() + 1).padStart(2, "0") + "/" + now.getFullYear();
+  }
+
   document.querySelectorAll("form.js-confirm").forEach(function (form) {
     form.addEventListener("submit", function (e) {
       var msg = form.getAttribute("data-confirm") || "Bạn có chắc chắn?";
@@ -22,7 +61,6 @@
     });
   });
 
-  // ---------- Modal sửa nguyên liệu ----------
   var editForm = document.getElementById("editForm");
   if (editForm) {
     document.querySelectorAll(".js-edit-nl").forEach(function (btn) {
@@ -36,15 +74,10 @@
     });
   }
 
-  // ---------- Nút in ----------
   var btnPrint = document.getElementById("btnPrint");
-  if (btnPrint) {
-    btnPrint.addEventListener("click", function () { window.print(); });
-  }
-
-  // ---------- Tạo phiếu nhập ----------
   var phieuForm = document.getElementById("phieuForm");
   var nlList = document.getElementById("nlList");
+
   if (!phieuForm || !nlList) {
     return;
   }
@@ -52,12 +85,162 @@
   var linesBox = document.getElementById("phieuLines");
   var emptyBox = document.getElementById("phieuEmpty");
   var hiddenBox = document.getElementById("hiddenLines");
+  var alertBox = document.getElementById("phieuAlert");
+  var printSheet = document.getElementById("printPreviewSheet");
+  var printModalEl = document.getElementById("printModal");
+  var printModalBody = document.getElementById("printModalBody");
+  var btnModalPrintNow = document.getElementById("btnModalPrintNow");
+  var pdfExportForm = document.getElementById("pdfExportForm");
   var tpl = document.getElementById("lineTemplate");
   var filterInput = document.getElementById("nlFilter");
   var nlEmpty = document.getElementById("nlEmpty");
 
-  function normalize(s) {
-    return (s || "").toString().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d");
+  function showFormError(msg) {
+    if (alertBox) {
+      alertBox.textContent = msg;
+      alertBox.classList.remove("d-none");
+      alertBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    } else {
+      window.alert(msg);
+    }
+  }
+
+  function hideFormError() {
+    if (alertBox) {
+      alertBox.classList.add("d-none");
+      alertBox.textContent = "";
+    }
+  }
+
+  function validateLines() {
+    var lines = linesBox.querySelectorAll(".phieu-line");
+    if (lines.length === 0) {
+      showFormError("Vui lòng chọn ít nhất 1 mặt hàng ở cột bên trái trước khi thực hiện.");
+      return null;
+    }
+    var invalidMsg = "";
+    var items = [];
+    lines.forEach(function (line, idx) {
+      var qtyInput = line.querySelector(".line-qty");
+      var ten = line.querySelector(".nl-name").textContent;
+      var donVi = line.querySelector(".nl-unit").textContent;
+      var rawVal = qtyInput.value.trim();
+      var qtyOk = isValidQty(rawVal);
+      qtyInput.classList.toggle("is-invalid", !qtyOk);
+      if (!qtyOk && !invalidMsg) {
+        invalidMsg = "Số lượng của '" + ten + "' phải lớn hơn 0 và tối đa 3 chữ số thập phân.";
+      }
+      items.push({
+        idx: idx + 1,
+        maNL: line.dataset.ma,
+        tenNL: ten,
+        donVi: donVi,
+        soLuongRaw: rawVal,
+        soLuongText: qtyOk ? String(parseFloat(rawVal)) : rawVal
+      });
+    });
+    if (invalidMsg) {
+      showFormError(invalidMsg);
+      return null;
+    }
+    hideFormError();
+    return items;
+  }
+
+  function buildReceiptHtml(validated) {
+    var rowsHtml = "";
+    validated.forEach(function (row) {
+      rowsHtml += "<tr>"
+        + "<td style='text-align:center'>" + row.idx + "</td>"
+        + "<td style='font-weight:600'>" + escapeHtml(row.tenNL) + "</td>"
+        + "<td>" + escapeHtml(row.donVi) + "</td>"
+        + "<td style='text-align:right;font-weight:600'>" + escapeHtml(row.soLuongText) + "</td>"
+        + "</tr>";
+    });
+    var ngayEl = document.getElementById("ngayNhap");
+    var ngayVN = formatNgayVN(ngayEl ? ngayEl.value : "");
+    var nguoiLap = phieuForm.getAttribute("data-user") || "admin";
+    return ""
+      + "<div class='print-receipt-header'>"
+      + "  <div>"
+      + "    <div style='font-weight:700;letter-spacing:3px;font-size:18px;color:#7B3A10'>CAFE SHQ</div>"
+      + "    <h3 style='margin:6px 0 0;font-size:19px;text-transform:uppercase;letter-spacing:1px;color:#4A2511'>Phiếu Nhập Kho</h3>"
+      + "  </div>"
+      + "  <div style='text-align:right;font-size:14px;line-height:1.6'>"
+      + "    <div><strong>Ngày nhập:</strong> " + escapeHtml(ngayVN) + "</div>"
+      + "    <div><strong>Người lập:</strong> " + escapeHtml(nguoiLap) + "</div>"
+      + "  </div>"
+      + "</div>"
+      + "<table class='print-table'>"
+      + "  <thead>"
+      + "    <tr>"
+      + "      <th style='width:52px;text-align:center'>STT</th>"
+      + "      <th style='text-align:left'>Tên nguyên liệu</th>"
+      + "      <th style='width:130px;text-align:left'>Đơn vị</th>"
+      + "      <th style='width:120px;text-align:right'>Số lượng</th>"
+      + "    </tr>"
+      + "  </thead>"
+      + "  <tbody>" + rowsHtml + "</tbody>"
+      + "</table>"
+      + "<div class='print-signatures'>"
+      + "  <div><strong>Người giao hàng</strong><div class='small text-muted mt-1'>(Ký, ghi rõ họ tên)</div></div>"
+      + "  <div><strong>Người lập phiếu</strong><div class='small text-muted mt-1'>" + escapeHtml(nguoiLap) + "</div></div>"
+      + "</div>";
+  }
+
+  if (btnPrint) {
+    btnPrint.addEventListener("click", function () {
+      var validated = validateLines();
+      if (!validated) {
+        return;
+      }
+      var receiptHtml = buildReceiptHtml(validated);
+      if (printSheet) {
+        printSheet.innerHTML = receiptHtml;
+      }
+      if (printModalBody && printModalEl && window.bootstrap) {
+        printModalBody.innerHTML = receiptHtml;
+        var modal = window.bootstrap.Modal.getOrCreateInstance(printModalEl);
+        modal.show();
+      } else {
+        window.print();
+      }
+    });
+  }
+
+  function triggerPdfDownload(validated) {
+    if (!pdfExportForm) {
+      window.print();
+      return;
+    }
+    pdfExportForm.innerHTML = "";
+    var ngayEl = document.getElementById("ngayNhap");
+    var ngayInput = document.createElement("input");
+    ngayInput.type = "hidden";
+    ngayInput.name = "ngayNhap";
+    ngayInput.value = ngayEl ? ngayEl.value : "";
+    pdfExportForm.appendChild(ngayInput);
+
+    validated.forEach(function (row, idx) {
+      [["maNL", row.maNL], ["soLuong", row.soLuongRaw]].forEach(function (pair) {
+        var inp = document.createElement("input");
+        inp.type = "hidden";
+        inp.name = "lines-" + idx + "-" + pair[0];
+        inp.value = pair[1];
+        pdfExportForm.appendChild(inp);
+      });
+    });
+    pdfExportForm.submit();
+  }
+
+  if (btnModalPrintNow) {
+    btnModalPrintNow.addEventListener("click", function () {
+      var validated = validateLines();
+      if (!validated) {
+        return;
+      }
+      triggerPdfDownload(validated);
+    });
   }
 
   function refreshEmptyState() {
@@ -72,7 +255,8 @@
     return linesBox.querySelector('.phieu-line[data-ma="' + String(maNL) + '"]');
   }
 
-  function addLine(item, qty, price) {
+  function addLine(item, qty) {
+    hideFormError();
     var existing = findLine(item.maNL);
     if (existing) {
       var q = existing.querySelector(".line-qty");
@@ -84,13 +268,19 @@
       return existing;
     }
     var node = tpl.content.firstElementChild.cloneNode(true);
+    var stepVal = getUnitStep(item.donVi);
     node.dataset.ma = String(item.maNL);
+    node.dataset.step = String(stepVal);
     node.querySelector(".nl-name").textContent = item.tenNL;
     node.querySelector(".nl-unit").textContent = item.donVi;
     var qtyInput = node.querySelector(".line-qty");
-    var priceInput = node.querySelector(".line-price");
-    qtyInput.value = qty !== undefined && qty !== null ? qty : "1";
-    priceInput.value = price !== undefined && price !== null ? price : "";
+    qtyInput.setAttribute("min", String(stepVal));
+    qtyInput.setAttribute("step", String(stepVal));
+    qtyInput.value = qty !== undefined && qty !== null && String(qty) !== "" ? qty : "1";
+    qtyInput.addEventListener("input", function () {
+      qtyInput.classList.remove("is-invalid");
+      hideFormError();
+    });
     node.querySelector(".line-remove").addEventListener("click", function () {
       node.remove();
       refreshEmptyState();
@@ -110,7 +300,6 @@
   }
   nlList.querySelectorAll(".nl-item").forEach(bindListItem);
 
-  // Lọc phía client
   function applyFilter() {
     var keyword = normalize(filterInput.value.trim());
     var visible = 0;
@@ -126,18 +315,16 @@
     filterInput.addEventListener("search", applyFilter);
   }
 
-  // Khôi phục dữ liệu đã nhập khi server trả lỗi
   try {
     var prefill = JSON.parse(document.getElementById("prefillData").textContent || "[]");
     prefill.forEach(function (row) {
-      addLine({ maNL: row.maNL, tenNL: row.tenNL, donVi: row.donVi }, row.soLuong, row.donGiaNhap);
+      addLine({ maNL: row.maNL, tenNL: row.tenNL, donVi: row.donVi }, row.soLuong);
     });
   } catch (err) {
     /* bỏ qua dữ liệu khôi phục lỗi */
   }
   refreshEmptyState();
 
-  // Tạo mới mặt hàng qua fetch JSON (không mất các dòng đang nhập)
   var createForm = document.getElementById("createNlForm");
   if (createForm) {
     createForm.addEventListener("submit", function (e) {
@@ -208,27 +395,15 @@
     });
   }
 
-  // Submit: kiểm tra sơ bộ và dựng input ẩn lines-N-*
   phieuForm.addEventListener("submit", function (e) {
-    var lines = linesBox.querySelectorAll(".phieu-line");
     hiddenBox.innerHTML = "";
-    if (lines.length === 0) {
+    var validated = validateLines();
+    if (!validated) {
       e.preventDefault();
-      window.alert("Phiếu nhập phải có ít nhất 1 mặt hàng.");
       return;
     }
-    var valid = true;
-    lines.forEach(function (line, idx) {
-      var qtyInput = line.querySelector(".line-qty");
-      var priceInput = line.querySelector(".line-price");
-      var qty = parseFloat(qtyInput.value);
-      var price = priceInput.value.trim() === "" ? 0 : parseFloat(priceInput.value);
-      var qtyOk = !isNaN(qty) && qty > 0;
-      var priceOk = !isNaN(price) && price >= 0;
-      qtyInput.classList.toggle("is-invalid", !qtyOk);
-      priceInput.classList.toggle("is-invalid", !priceOk);
-      if (!qtyOk || !priceOk) { valid = false; }
-      [["maNL", line.dataset.ma], ["soLuong", qtyInput.value.trim()], ["donGiaNhap", priceInput.value.trim() || "0"]].forEach(function (pair) {
+    validated.forEach(function (row, idx) {
+      [["maNL", row.maNL], ["soLuong", row.soLuongRaw]].forEach(function (pair) {
         var input = document.createElement("input");
         input.type = "hidden";
         input.name = "lines-" + idx + "-" + pair[0];
@@ -236,12 +411,6 @@
         hiddenBox.appendChild(input);
       });
     });
-    if (!valid) {
-      e.preventDefault();
-      hiddenBox.innerHTML = "";
-      window.alert("Số lượng phải lớn hơn 0 và đơn giá nhập không được âm.");
-      return;
-    }
     var submitBtn = document.getElementById("btnSubmitPhieu");
     if (submitBtn) {
       setTimeout(function () { submitBtn.disabled = true; }, 0);

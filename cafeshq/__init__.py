@@ -48,6 +48,8 @@ app.config.update(
     SECRET_KEY=secret_key,
     SQLALCHEMY_DATABASE_URI=build_mysql_uri(include_db=True),
     SQLALCHEMY_TRACK_MODIFICATIONS=False,
+    TEMPLATES_AUTO_RELOAD=True,
+    SEND_FILE_MAX_AGE_DEFAULT=0,
     SESSION_COOKIE_SECURE=cookie_secure,
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",

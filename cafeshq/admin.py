@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import io
+from pathlib import Path
 from typing import Any
 
-from flask import abort, flash, jsonify, redirect, request, url_for
+from flask import abort, flash, jsonify, redirect, request, send_file, url_for
 from flask_admin import Admin as FlaskAdmin
 from flask_admin import AdminIndexView, BaseView, expose
 from flask_admin.contrib.sqla import ModelView
@@ -24,6 +26,125 @@ MAX_LINES_PER_PHIEU = 200
 
 def _is_admin() -> bool:
     return bool(current_user.is_authenticated and current_user.vaiTro == VaiTro.ADMIN)
+
+
+def _register_vn_pdf_fonts() -> tuple[str, str]:
+    from reportlab.pdfbase import pdfmetrics
+    from reportlab.pdfbase.ttfonts import TTFont
+
+    if "CafeVN" in pdfmetrics.getRegisteredFontNames():
+        return "CafeVN", "CafeVN-Bold"
+
+    candidates = [
+        (Path("C:/Windows/Fonts/times.ttf"), Path("C:/Windows/Fonts/timesbd.ttf")),
+        (Path("C:/Windows/Fonts/arial.ttf"), Path("C:/Windows/Fonts/arialbd.ttf")),
+        (Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"), Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")),
+    ]
+    for reg_path, bold_path in candidates:
+        if reg_path.is_file() and bold_path.is_file():
+            pdfmetrics.registerFont(TTFont("CafeVN", str(reg_path)))
+            pdfmetrics.registerFont(TTFont("CafeVN-Bold", str(bold_path)))
+            return "CafeVN", "CafeVN-Bold"
+    return "Helvetica", "Helvetica-Bold"
+
+
+def _build_phieu_nhap_pdf(ngay_vn: str, nguoi_lap: str, rows: list[tuple[int, str, str, str]]) -> io.BytesIO:
+    from reportlab.lib import colors
+    from reportlab.lib.enums import TA_CENTER, TA_LEFT, TA_RIGHT
+    from reportlab.lib.pagesizes import A4
+    from reportlab.lib.styles import ParagraphStyle
+    from reportlab.lib.units import mm
+    from reportlab.platypus import HRFlowable, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+    from xml.sax.saxutils import escape
+
+    font_reg, font_bold = _register_vn_pdf_fonts()
+    buf = io.BytesIO()
+    doc = SimpleDocTemplate(
+        buf,
+        pagesize=A4,
+        leftMargin=18 * mm,
+        rightMargin=18 * mm,
+        topMargin=16 * mm,
+        bottomMargin=16 * mm,
+        title="Phiếu Nhập Kho - CAFE SHQ",
+    )
+
+    brown = colors.HexColor("#7B3A10")
+    dark = colors.HexColor("#4A2511")
+    cream = colors.HexColor("#FDEBD3")
+    border_col = colors.HexColor("#B8A38E")
+
+    st_brand = ParagraphStyle("Brand", fontName=font_bold, fontSize=15, leading=19, textColor=brown)
+    st_title = ParagraphStyle("Title", fontName=font_bold, fontSize=16, leading=21, textColor=dark)
+    st_meta = ParagraphStyle("Meta", fontName=font_reg, fontSize=10.5, leading=15, alignment=TA_RIGHT, textColor=colors.black)
+    st_th_c = ParagraphStyle("THC", fontName=font_bold, fontSize=10.5, leading=14, alignment=TA_CENTER, textColor=dark)
+    st_th_l = ParagraphStyle("THL", fontName=font_bold, fontSize=10.5, leading=14, alignment=TA_LEFT, textColor=dark)
+    st_th_r = ParagraphStyle("THR", fontName=font_bold, fontSize=10.5, leading=14, alignment=TA_RIGHT, textColor=dark)
+    st_td_c = ParagraphStyle("TDC", fontName=font_reg, fontSize=10.5, leading=14, alignment=TA_CENTER)
+    st_td_l = ParagraphStyle("TDL", fontName=font_bold, fontSize=10.5, leading=14, alignment=TA_LEFT)
+    st_td_u = ParagraphStyle("TDU", fontName=font_reg, fontSize=10.5, leading=14, alignment=TA_LEFT)
+    st_td_r = ParagraphStyle("TDR", fontName=font_bold, fontSize=10.5, leading=14, alignment=TA_RIGHT)
+    st_sig = ParagraphStyle("Sig", fontName=font_bold, fontSize=11, leading=15, alignment=TA_CENTER)
+    st_sig_sub = ParagraphStyle("SigSub", fontName=font_reg, fontSize=9.5, leading=13, alignment=TA_CENTER, textColor=colors.HexColor("#555555"))
+
+    header_tbl = Table(
+        [[
+            [Paragraph("CAFE SHQ", st_brand), Paragraph("PHIẾU NHẬP KHO", st_title)],
+            Paragraph(f"<b>Ngày nhập:</b> {escape(ngay_vn)}<br/><b>Người lập:</b> {escape(nguoi_lap)}", st_meta),
+        ]],
+        colWidths=[104 * mm, 70 * mm],
+    )
+    header_tbl.setStyle(TableStyle([
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("LEFTPADDING", (0, 0), (-1, -1), 0),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+    ]))
+
+    table_data = [[
+        Paragraph("STT", st_th_c),
+        Paragraph("Tên nguyên liệu", st_th_l),
+        Paragraph("Đơn vị", st_th_l),
+        Paragraph("Số lượng", st_th_r),
+    ]]
+    for stt, ten_nl, don_vi, sl_text in rows:
+        table_data.append([
+            Paragraph(str(stt), st_td_c),
+            Paragraph(escape(ten_nl), st_td_l),
+            Paragraph(escape(don_vi), st_td_u),
+            Paragraph(escape(sl_text), st_td_r),
+        ])
+
+    items_tbl = Table(table_data, colWidths=[16 * mm, 92 * mm, 34 * mm, 32 * mm], repeatRows=1)
+    items_tbl.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), cream),
+        ("GRID", (0, 0), (-1, -1), 0.6, border_col),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("TOPPADDING", (0, 0), (-1, -1), 6),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+        ("LEFTPADDING", (0, 0), (-1, -1), 7),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 7),
+    ]))
+
+    sig_tbl = Table(
+        [[
+            [Paragraph("Người giao hàng", st_sig), Paragraph("(Ký, ghi rõ họ tên)", st_sig_sub)],
+            [Paragraph("Người lập phiếu", st_sig), Paragraph(escape(nguoi_lap), st_sig_sub)],
+        ]],
+        colWidths=[87 * mm, 87 * mm],
+    )
+    sig_tbl.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP")]))
+
+    story = [
+        header_tbl,
+        Spacer(1, 3 * mm),
+        HRFlowable(width="100%", thickness=1.4, color=dark, spaceAfter=6 * mm),
+        items_tbl,
+        Spacer(1, 14 * mm),
+        sig_tbl,
+    ]
+    doc.build(story)
+    buf.seek(0)
+    return buf
 
 
 class AdminOnlyMixin:
@@ -223,6 +344,61 @@ class KhoView(AdminOnlyMixin, BaseView):
 
         flash(f"Nhập kho thành công! Đã tạo phiếu nhập #{phieu.maPhieu}.", "success")
         return redirect(url_for("kho.xem_phieu_nhap", ma_phieu=phieu.maPhieu))
+
+    @expose("/phieu-nhap/xuat-pdf", methods=("POST",))
+    def xuat_phieu_nhap_pdf(self):
+        from datetime import date
+
+        ngay_raw = (request.form.get("ngayNhap") or "").strip()[:10]
+        lines = self._parse_lines(request.form)
+        if not lines or len(lines) > MAX_LINES_PER_PHIEU:
+            flash("Vui lòng chọn ít nhất 1 mặt hàng hợp lệ để xuất PDF.", "danger")
+            return redirect(url_for("kho.tao_phieu_nhap"))
+
+        try:
+            ngay_dt = dao._parse_ngay_nhap(ngay_raw)
+        except ValueError:
+            ngay_dt = date.today()
+
+        parsed_items = []
+        seen_ids = set()
+        for idx, line in enumerate(lines, start=1):
+            try:
+                ma_nl = int(str(line.get("maNL", "")).strip())
+                if ma_nl in seen_ids:
+                    continue
+                seen_ids.add(ma_nl)
+                sl = dao.parse_decimal_value(line.get("soLuong"), f"Số lượng (dòng {idx})", max_decimals=3, allow_zero=False)
+                parsed_items.append((ma_nl, sl))
+            except ValueError as exc:
+                flash(str(exc), "danger")
+                return redirect(url_for("kho.tao_phieu_nhap"))
+
+        nl_map = {
+            nl.maNL: nl
+            for nl in db.session.query(NguyenLieu).filter(NguyenLieu.maNL.in_(seen_ids)).all()
+        }
+        rows = []
+        for idx, (ma_nl, sl) in enumerate(parsed_items, start=1):
+            nl = nl_map.get(ma_nl)
+            if nl is None:
+                continue
+            sl_str = format(sl.normalize(), "f")
+            rows.append((idx, nl.tenNL, nl.donVi, sl_str))
+
+        if not rows:
+            flash("Không tìm thấy mặt hàng hợp lệ để xuất PDF.", "danger")
+            return redirect(url_for("kho.tao_phieu_nhap"))
+
+        ngay_vn = ngay_dt.strftime("%d/%m/%Y")
+        ngay_file = ngay_dt.strftime("%Y-%m-%d")
+        buf = _build_phieu_nhap_pdf(ngay_vn, current_user.tenDangNhap, rows)
+        return send_file(
+            buf,
+            mimetype="application/pdf",
+            as_attachment=True,
+            download_name=f"Phieu_nhap_kho_{ngay_file}.pdf",
+        )
 
     @expose("/phieu-nhap/<int:ma_phieu>")
     def xem_phieu_nhap(self, ma_phieu: int):

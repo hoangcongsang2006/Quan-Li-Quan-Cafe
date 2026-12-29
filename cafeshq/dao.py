@@ -401,6 +401,28 @@ def get_user_by_email(email):
     return user if user and user.is_active else None
 
 
+_PROFILE_COLS_READY = False
+
+
+def ensure_profile_columns():
+    global _PROFILE_COLS_READY
+    if _PROFILE_COLS_READY:
+        return
+    try:
+        with db.engine.begin() as conn:
+            existing = {row[0] for row in conn.exec_driver_sql("SHOW COLUMNS FROM nguoidung").fetchall()}
+            for col_name, col_def in (
+                ("hoTen", "VARCHAR(120) NULL"),
+                ("diaChi", "VARCHAR(255) NULL"),
+                ("avatar", "VARCHAR(300) NULL"),
+            ):
+                if col_name not in existing:
+                    conn.exec_driver_sql(f"ALTER TABLE nguoidung ADD COLUMN {col_name} {col_def}")
+        _PROFILE_COLS_READY = True
+    except Exception:
+        pass
+
+
 def update_user_password(ma_nd, new_password):
     raw_pw = new_password or ""
     if len(raw_pw) < 8:
@@ -409,6 +431,55 @@ def update_user_password(ma_nd, new_password):
     if user is None:
         raise LookupError("Người dùng không tồn tại.")
     user.set_password(raw_pw)
+    db.session.commit()
+    return user
+
+
+def update_user_profile(ma_nd, ho_ten=None, email=None, dia_chi=None, so_dien_thoai=None):
+    user = db.session.get(NguoiDung, int(ma_nd))
+    if user is None:
+        raise LookupError("Người dùng không tồn tại.")
+
+    cleaned_name = (ho_ten or "").strip() or None
+    cleaned_email = (email or "").strip() or None
+    cleaned_addr = (dia_chi or "").strip() or None
+    cleaned_phone = (so_dien_thoai or "").strip() or None
+
+    if cleaned_name and len(cleaned_name) > 120:
+        raise ValueError("Họ và tên tối đa 120 ký tự.")
+    if cleaned_email:
+        if len(cleaned_email) > 150 or not EMAIL_PATTERN.fullmatch(cleaned_email):
+            raise ValueError("Địa chỉ email không hợp lệ.")
+        dup = db.session.scalar(
+            select(NguoiDung).where(
+                func.lower(NguoiDung.email) == cleaned_email.lower(),
+                NguoiDung.maND != user.maND,
+            )
+        )
+        if dup is not None:
+            raise ValueError("Email này đã được sử dụng bởi tài khoản khác.")
+    if cleaned_addr and len(cleaned_addr) > 255:
+        raise ValueError("Địa chỉ tối đa 255 ký tự.")
+    if cleaned_phone and len(cleaned_phone) > 20:
+        raise ValueError("Số điện thoại tối đa 20 ký tự.")
+
+    user.hoTen = cleaned_name
+    user.email = cleaned_email
+    user.diaChi = cleaned_addr
+    user.soDienThoai = cleaned_phone
+    try:
+        db.session.commit()
+    except IntegrityError as exc:
+        db.session.rollback()
+        raise ValueError("Email này đã tồn tại trong hệ thống.") from exc
+    return user
+
+
+def update_user_avatar(ma_nd, avatar_url):
+    user = db.session.get(NguoiDung, int(ma_nd))
+    if user is None:
+        raise LookupError("Người dùng không tồn tại.")
+    user.avatar = avatar_url
     db.session.commit()
     return user
 

@@ -57,12 +57,15 @@ class NguoiDung(db.Model, UserMixin):
     maND = db.Column(db.Integer, primary_key=True, autoincrement=True)
     tenDangNhap = db.Column(db.String(100), nullable=False, unique=True)
     matKhau = db.Column(db.String(255), nullable=False)
+    hoTen = db.Column(db.String(120), nullable=True)
     email = db.Column(db.String(150), nullable=True, unique=True)
+    diaChi = db.Column(db.String(255), nullable=True)
     vaiTro = db.Column(
         db.Enum(*VaiTro.ALL, name="vaitro_enum"),
         nullable=False,
     )
     soDienThoai = db.Column(db.String(20), nullable=True)
+    avatar = db.Column(db.String(300), nullable=True)
     active = db.Column(db.Boolean, nullable=False, default=True)
     created_at = db.Column(db.DateTime, nullable=False, default=datetime.now)
 
@@ -78,6 +81,20 @@ class NguoiDung(db.Model, UserMixin):
     def is_active(self) -> bool:
         """Tài khoản có active=0 sẽ bị từ chối đăng nhập và vô hiệu phiên."""
         return bool(self.active)
+
+    @property
+    def avatar_url(self) -> str:
+        return self.avatar or "/static/img/default-avatar.svg"
+
+    @property
+    def ten_vai_tro(self) -> str:
+        mapping = {
+            VaiTro.KHACH_HANG: "Khách hàng",
+            VaiTro.ADMIN: "Quản trị viên",
+            VaiTro.NHAN_VIEN: "Nhân viên phục vụ",
+            VaiTro.THU_NGAN: "Nhân viên thu ngân",
+        }
+        return mapping.get(self.vaiTro, self.vaiTro or "")
 
     def set_password(self, raw_password: str) -> None:
         """Băm mật khẩu bằng thuật toán pbkdf2:sha256 của Werkzeug."""

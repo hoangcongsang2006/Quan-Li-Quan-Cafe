@@ -1,7 +1,7 @@
 {% extends 'layout/base.html' %}
 {% block title %}Danh sách tồn kho - CAFE SHQ{% endblock %}
 {% block body_class %}bg-cream{% endblock %}
-{% block extra_css %}<link href="{{ url_for('static', filename='css/kho.css') }}" rel="stylesheet">{% endblock %}
+{% block extra_css %}<link href="{{ url_for('static', filename='css/kho.css', v=6) }}" rel="stylesheet">{% endblock %}
 {% block content %}
 <div class="container kho-page py-3">
   <ul class="kho-tabs no-print">
@@ -110,4 +110,4 @@
   </div>
 </div>
 {% endblock %}
-{% block extra_js %}<script src="{{ url_for('static', filename='js/kho.js') }}"></script>{% endblock %}
+{% block extra_js %}<script src="{{ url_for('static', filename='js/kho.js', v=6) }}"></script>{% endblock %}

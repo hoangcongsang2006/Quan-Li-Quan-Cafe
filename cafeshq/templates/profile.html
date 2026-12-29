@@ -1,0 +1,150 @@
+{% extends 'layout/base.html' %}
+{% block title %}Hồ sơ cá nhân - CAFE SHQ{% endblock %}
+{% block body_class %}bg-cream{% endblock %}
+{% block extra_css %}
+<style>
+  .profile-wrapper { max-width: 520px; margin: 0 auto; }
+  .profile-avatar-wrap { position: relative; display: inline-block; }
+  .profile-avatar-img {
+    width: 110px;
+    height: 110px;
+    object-fit: cover;
+    border-radius: 50%;
+    border: 3px solid #fff;
+    box-shadow: 0 3px 12px rgba(74, 37, 17, 0.16);
+    background: var(--cafe-cream);
+  }
+  .profile-camera-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: var(--cafe-brown);
+    color: #fff;
+    border: 2px solid #fff;
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background .15s;
+  }
+  .profile-camera-btn:hover { background: var(--cafe-brown-dark); color: #fff; }
+  .profile-field-group .input-group-text {
+    background: var(--cafe-cream-light);
+    border-color: var(--cafe-border);
+    border-right: 0;
+    color: var(--cafe-brown-muted);
+  }
+  .profile-field-group .form-control {
+    background: var(--cafe-cream-light);
+    border-color: var(--cafe-border);
+    border-left: 0;
+    padding-left: .25rem;
+    color: var(--cafe-brown-text);
+  }
+  .profile-field-group .form-control:focus { background: #fff; }
+  .profile-setting-item {
+    border: 0;
+    border-radius: 10px;
+    padding: .9rem 1rem;
+    display: flex;
+    align-items: center;
+    transition: background .15s;
+  }
+  .profile-setting-item:hover { background: var(--cafe-cream-light); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <div id="avatarToast" class="alert alert-dismissible fade d-none position-fixed end-0 me-4 shadow"
+       style="top: 80px; z-index: 9999; min-width: 260px;" role="alert">
+    <span id="avatarToastText"></span>
+    <button type="button" class="btn-close" onclick="document.getElementById('avatarToast').classList.add('d-none')"></button>
+  </div>
+
+  <div class="profile-wrapper">
+    <div class="cafe-card p-4 mb-4">
+      <div class="text-center mb-4">
+        <div class="profile-avatar-wrap">
+          <img src="{{ current_user.avatar_url }}"
+               alt="{{ current_user.tenDangNhap }}"
+               class="profile-avatar-img user-avatar">
+          <label class="profile-camera-btn shadow-sm" title="Đổi ảnh đại diện">
+            <i class="bi bi-camera-fill" style="font-size: .85rem;"></i>
+            <input type="file" class="d-none" id="avatar" accept="image/*" onchange="updateAvatar(this)">
+          </label>
+        </div>
+        <h5 class="fw-bold brand-heading mt-3 mb-1">{{ current_user.hoTen or current_user.tenDangNhap }}</h5>
+        <p class="text-cafe-muted small mb-0">{{ current_user.ten_vai_tro }} &middot; @{{ current_user.tenDangNhap }}</p>
+      </div>
+
+      <form action="{{ url_for('user_profile') }}" method="post">
+        <div class="mb-3">
+          <label class="form-label small fw-bold text-cafe-muted" for="profileName">HỌ VÀ TÊN</label>
+          <div class="input-group profile-field-group">
+            <span class="input-group-text"><i class="bi bi-person"></i></span>
+            <input type="text" class="form-control" id="profileName" name="name" maxlength="120"
+                   value="{{ current_user.hoTen or '' }}" placeholder="Nhập họ và tên của bạn...">
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label small fw-bold text-cafe-muted" for="profileEmail">EMAIL</label>
+          <div class="input-group profile-field-group">
+            <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+            <input type="email" class="form-control" id="profileEmail" name="email" maxlength="150"
+                   value="{{ current_user.email or '' }}" placeholder="Nhập email của bạn...">
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label small fw-bold text-cafe-muted" for="profileAddress">ĐỊA CHỈ</label>
+          <div class="input-group profile-field-group">
+            <span class="input-group-text"><i class="bi bi-geo-alt"></i></span>
+            <input type="text" class="form-control" id="profileAddress" name="address" maxlength="255"
+                   value="{{ current_user.diaChi or '' }}" placeholder="Nhập địa chỉ của bạn...">
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label small fw-bold text-cafe-muted" for="profilePhone">SỐ ĐIỆN THOẠI</label>
+          <div class="input-group profile-field-group">
+            <span class="input-group-text"><i class="bi bi-phone"></i></span>
+            <input type="tel" class="form-control" id="profilePhone" name="phone" maxlength="20"
+                   value="{{ current_user.soDienThoai or '' }}" placeholder="Nhập số điện thoại...">
+          </div>
+        </div>
+
+        <div class="d-grid mt-4">
+          <button type="submit" class="btn btn-cafe fw-bold py-2 shadow-sm">
+            <i class="bi bi-floppy me-2"></i>Lưu thay đổi
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <div class="cafe-card overflow-hidden">
+      <div class="pt-4 px-4 pb-1">
+        <h6 class="fw-bold brand-heading mb-0"><i class="bi bi-gear-fill me-2"></i>Cài đặt tài khoản</h6>
+      </div>
+      <div class="list-group list-group-flush p-2">
+        <a href="{{ url_for('change_pass') }}" class="list-group-item list-group-item-action profile-setting-item">
+          <div class="text-warning me-3 fs-5"><i class="bi bi-shield-lock-fill"></i></div>
+          <div class="flex-grow-1">
+            <h6 class="mb-0 fw-semibold brand-heading">Đổi mật khẩu</h6>
+            <small class="text-cafe-muted">Bảo mật tài khoản</small>
+          </div>
+          <i class="bi bi-chevron-right text-cafe-muted small"></i>
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/profile.js') }}"></script>
+{% endblock %}

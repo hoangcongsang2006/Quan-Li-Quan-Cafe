@@ -3,14 +3,16 @@
 import logging
 import os
 import random
+import uuid
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
+from pathlib import Path
 
 import click
-from flask import abort, flash, redirect, render_template, render_template_string, request, session, url_for
+from flask import abort, flash, jsonify, redirect, render_template, render_template_string, request, session, url_for
 from flask_login import current_user, login_required, login_user, logout_user
 from sqlalchemy.exc import DBAPIError, SQLAlchemyError
 
-from cafeshq import app, db, get_configured_db_name, login
+from cafeshq import BASE_DIR, app, db, get_configured_db_name, login
 from cafeshq import admin as _admin_registration
 from cafeshq import dao, email_service
 from cafeshq.decorators import anonymous_user, get_default_redirect_for_user, is_safe_next_url, role_required
@@ -19,6 +21,14 @@ from cafeshq.models import VaiTro
 logger = logging.getLogger(__name__)
 CART_SESSION_KEY = "cart"
 GENERIC_LOGIN_ERROR = "Tên đăng nhập hoặc mật khẩu không đúng."
+ALLOWED_AVATAR_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".avif"}
+MAX_AVATAR_BYTES = 5 * 1024 * 1024
+
+
+@app.before_request
+def _ensure_db_columns():
+    if not app.config.get("TESTING"):
+        dao.ensure_profile_columns()
 
 
 @login.user_loader
@@ -148,8 +158,90 @@ def contact():
     return render_template("contact.html")
 
 
-@app.route("/change-pass", methods=["GET", "POST"])
+@app.route("/profile", methods=["GET", "POST"])
+@app.route("/user-profile", methods=["GET", "POST"])
+@login_required
+def user_profile():
+    if request.method == "POST":
+        ho_ten = request.form.get("name") if "name" in request.form else request.form.get("hoTen")
+        email = request.form.get("email")
+        dia_chi = request.form.get("address") if "address" in request.form else request.form.get("diaChi")
+        so_dt = request.form.get("phone") if "phone" in request.form else request.form.get("soDienThoai")
+        try:
+            dao.update_user_profile(
+                current_user.maND,
+                ho_ten=ho_ten,
+                email=email,
+                dia_chi=dia_chi,
+                so_dien_thoai=so_dt,
+            )
+            flash("Cập nhật thông tin thành công!", "success")
+        except ValueError as exc:
+            db.session.rollback()
+            flash(str(exc), "danger")
+        except SQLAlchemyError:
+            db.session.rollback()
+            flash("Cập nhật thất bại do lỗi hệ thống!", "danger")
+        return redirect(url_for("user_profile"))
+
+    return render_template("profile.html")
+
+
+@app.route("/api/user/avatar", methods=["PATCH", "POST"])
+@app.route("/api/student/avatar", methods=["PATCH", "POST"])
+@login_required
+def update_avatar():
+    file = request.files.get("avatar")
+    if not file or not file.filename:
+        return jsonify({"err_msg": "Vui lòng chọn một file hình ảnh."}), 400
+
+    ext = Path(file.filename).suffix.lower()
+    if ext not in ALLOWED_AVATAR_EXTS:
+        return jsonify({"err_msg": "Chỉ hỗ trợ định dạng ảnh PNG, JPG, WEBP, GIF, AVIF."}), 400
+
+    data = file.read(MAX_AVATAR_BYTES + 1)
+    if not data or len(data) > MAX_AVATAR_BYTES:
+        return jsonify({"err_msg": "Kích thước ảnh tối đa là 5MB."}), 400
+
+    file_path = None
+    cloud_name = os.getenv("CLOUDINARY_CLOUD_NAME", "").strip()
+    cloud_key = os.getenv("CLOUDINARY_API_KEY", "").strip()
+    cloud_secret = os.getenv("CLOUDINARY_API_SECRET", "").strip()
+
+    try:
+        if cloud_name and cloud_key and cloud_secret:
+            import io as _io
+            import cloudinary
+            from cloudinary import uploader
+
+            cloudinary.config(cloud_name=cloud_name, api_key=cloud_key, api_secret=cloud_secret)
+            res = uploader.upload(_io.BytesIO(data))
+            file_path = res.get("secure_url")
+        else:
+            upload_dir = BASE_DIR / "static" / "uploads" / "avatars"
+            upload_dir.mkdir(parents=True, exist_ok=True)
+            old_avatar = getattr(current_user, "avatar", None) or ""
+            filename = f"user_{current_user.maND}_{uuid.uuid4().hex[:10]}{ext}"
+            (upload_dir / filename).write_bytes(data)
+            file_path = url_for("static", filename=f"uploads/avatars/{filename}")
+            if old_avatar.startswith("/static/uploads/avatars/"):
+                old_file = upload_dir / Path(old_avatar).name
+                if old_file.is_file():
+                    try:
+                        old_file.unlink()
+                    except OSError:
+                        pass
+
+        dao.update_user_avatar(current_user.maND, file_path)
+        return jsonify({"avatar_url": file_path})
+    except Exception:
+        db.session.rollback()
+        logger.exception("Lỗi khi upload avatar")
+        return jsonify({"err_msg": "Upload hình ảnh thất bại!"}), 500
+
+
 @app.route("/change-password", methods=["GET", "POST"])
+@app.route("/change-pass", methods=["GET", "POST"])
 @login_required
 def change_pass():
     err_msg = None
@@ -177,7 +269,7 @@ def change_pass():
         "change_pass.html",
         err_msg=err_msg,
         success_msg=success_msg,
-        back_url=get_default_redirect_for_user(current_user),
+        back_url=url_for("user_profile"),
     )
 
 
